@@ -4,9 +4,14 @@
  * 함께 쓰기면 "오늘 {N}명 썼어요", 주인이고 대기 요청이 있으면 알림 점 + "요청 {N}".
  * 혼자 쓰기는 아바타·인원 대신 최근 감정 아이콘 7개.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { AvatarView } from '@/components/AvatarView';
-import { EMOTION_ICONS, type Emotion } from '@/constants/emotions';
+import { EmotionIcon, Icon, ReactionIcon } from '@/components/art';
+import { type Emotion } from '@/constants/emotions';
+
+const BADGE_ICON = 20;
+const RECENT_ICON = 22;
 import { CARD_AVATAR_SIZE, HOME_AVATAR_PREVIEW, MIN_TOUCH, SOLO_RECENT_EMOTIONS } from '@/constants/policy';
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import { useAvatarUri } from '@/features/profile/useMyProfile';
@@ -40,7 +45,7 @@ export function DiaryCard({ diary, onPress, onLongPress, onRibbonPress }: Props)
 
   // 카드 본문과 리본은 서로 겹치지 않는 형제 버튼(버튼 안에 버튼을 넣지 않는다)
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[diary.name, isOwner ? ko.home.ownerLabel : '', ribbon].filter(Boolean).join(', ')}
@@ -54,8 +59,8 @@ export function DiaryCard({ diary, onPress, onLongPress, onRibbonPress }: Props)
             <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
               {diary.name}
             </Text>
-            {isOwner && <Text accessibilityElementsHidden>👑</Text>}
-            {diary.pinned && <Text accessibilityElementsHidden>📌</Text>}
+            {isOwner && <ReactionIcon reaction="crown" size={BADGE_ICON} />}
+            {diary.pinned && <Icon name="pin" size={BADGE_ICON} color={colors.textSub} />}
             {isOwner && diary.pending_requests > 0 && (
               <View style={styles.request}>
                 <View style={[styles.dot, { backgroundColor: colors.primary }]} />
@@ -84,9 +89,7 @@ export function DiaryCard({ diary, onPress, onLongPress, onRibbonPress }: Props)
             ) : (
               <View style={styles.emotions}>
                 {diary.recent_emotions.slice(0, SOLO_RECENT_EMOTIONS).map((e, i) => (
-                  <Text key={i} accessibilityLabel={emotionLabels[e as Emotion]}>
-                    {EMOTION_ICONS[e as Emotion]}
-                  </Text>
+                  <EmotionIcon key={i} emotion={e as Emotion} size={RECENT_ICON} label={emotionLabels[e as Emotion]} />
                 ))}
               </View>
             )}

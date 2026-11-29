@@ -1,5 +1,6 @@
 /** [B2, E1] 초대 공유 바텀시트: 코드 크게, "코드 복사", "공유하기", "나중에" */
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';

@@ -1,6 +1,6 @@
 # 공주일기 기획서
 
-기준일: 2026-11-25 · 화면별 상세는 [screens.md](screens.md)
+기준일: 2026-11-29(디자인·UX 반영) · 화면별 상세는 [screens.md](screens.md)
 
 ## 요구사항
 
@@ -53,12 +53,14 @@
 | REQUEST\_TIMEOUT | 10초 | 공통 |
 | LINK\_NUDGE | 미연결 + 일기 3편 이상이면 표시, 닫으면 30일 숨김 | B1 |
 | NOTI\_PAGE | 30개씩 불러오기 | F1 |
-| COVER\_COLORS | 8종, 키는 cover\_1\~cover\_8(기본 cover\_1), 색 값은 디자인 단계에서 정함 | B2, E1 |
+| COVER\_COLORS | 8종, 키는 cover\_1\~cover\_8(기본 cover\_1), 색 값은 src/theme/tokens.ts의 coverColors | B2, E1 |
 | AVATAR\_EMOJIS | 공주 테마 24종, 기본 👑 | A4 |
 | ENTRY\_MIN\_CHARS | 사진이 없을 때 본문 5자 이상 | D1 |
 | COMMENT\_RATE | 같은 사람 5초에 댓글 1개 | D2 |
 | DAILY\_PROMPTS | 오늘의 질문 30개, 날짜별 순환 | D1 |
 | MIN\_AGE | 만 14세 이상 | A3 |
+| HOME\_QUICK\_EMOTIONS | happy, excited, calm, tired, sad | B1 |
+| MEMORY\_OFFSETS | 1년 전 우선, 없으면 1개월 전 | B1 |
 | OWNER\_INACTIVE | 주인이 60일 넘게 접속 안 함 | E1 |
 | OWNER\_CLAIM\_WAIT | 주인 맡기 요청 후 7일 안에 거절 없으면 위임 | E1 |
 | ANON\_PURGE | 프로필 없는 익명 계정 7일 후 삭제 | 서버 |
@@ -112,7 +114,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | angry | 화나 | 불꽃 |
 | worried | 걱정돼 | 엉킨 실타래 |
 
-감정마다 고유 색을 하나씩 둔다(연간 보기 점, 월간 요약 막대). 값은 디자인 단계에서 정한다.
+감정마다 고유 색을 하나씩 둔다(연간 보기 점, 월간 요약 막대). 값은 `src/theme/tokens.ts`의 emotionColors를 쓴다.
 
 ### 리액션 6종
 
@@ -217,25 +219,27 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 
 ## 디자인 방향
 
-색상, 글꼴, 아이콘 모양은 디자인 단계에서 정한다. 기획서는 색의 역할 이름만 쓰며, 화면 기획의 primary·danger 같은 이름은 아래 역할을 가리킨다.
+핑크 공주 화장대 콘셉트(분홍·리본·레이스·자두색 외곽선). 상세 규격은 [design.md](design.md), 색 값은 `design/assets/theme/tokens.ts`. 기획서는 색의 역할 이름만 쓴다.
 
 | 역할 | 쓰임 |
 | --- | --- |
-| primary | 주요 버튼, 선택 상태, 오늘 표시 |
+| primary / onPrimary | 주요 버튼, 선택 상태, 오늘 표시 / 그 위 글자 |
 | primarySoft | 선택된 칩·날짜 배경, 안 읽은 알림, 안내 카드 배경 |
+| primaryText | primarySoft·surface 위의 분홍 글자와 아이콘 |
 | background | 화면 배경 |
 | surface | 카드, 일기 종이 |
 | text / textSub | 본문 / 날짜·보조 문구 |
-| accent | 리액션, 늦은 일기 배지 |
+| accent / onAccent | 리액션, 늦은 일기 배지 / 그 위 글자 |
 | locked | 잠긴 일기 카드 |
 | danger | 삭제·나가기 버튼, 오류 문구 |
+| line / deco | 카드 테두리·그림자 / 점선·레이스·버튼 그림자 |
+| outline | 아이콘·버튼의 자두색 외곽선(라이트·다크 같음) |
 
-- 모든 역할에 라이트·다크 두 값을 둔다
-- 감정 10종과 일기장 커버 8종에도 각각 고유 색이 필요하다
-- 모서리는 크게 둥글게(카드 16, 버튼 24)
-- 잠긴 일기는 흐림 처리 + 자물쇠 + "내 일기 쓰면 열려요"
-- 감정·리액션·아바타 아이콘은 하나의 공주 테마 세트로 통일
-- 제목용과 본문용 글꼴을 구분하되 본문은 가독성 우선
+- 모든 역할에 라이트·다크 두 값이 있다
+- 모서리: 카드 16, 버튼 24, 바텀시트 28, 입력 16
+- 잠긴 일기는 흐린 줄 + 자물쇠 + "내 일기 쓰면 열려요"
+- 감정·리액션·아바타 아이콘은 하나의 공주 테마 세트
+- 글꼴: 제목·버튼 Jua, 본문 Gowun Dodum, 손글씨 포인트 Gaegu
 
 ## 화면 목록
 
@@ -247,7 +251,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | A2 | 잠금 화면 | 4자리 PIN 입력, 실패 횟수 제한, 잊어버렸어요(계정 재인증) |
 | A3 | 온보딩 | 앱 소개 3장, 약관 동의·만 14세 확인 |
 | A4 | 프로필 만들기 | 닉네임, 프로필 사진/이모지 선택, 완료 시 "나의 공주일기" 자동 생성 |
-| B1 | 홈 (내 일기장 목록) | 참여 중인 일기장 카드, 오늘 작성 여부 표시, 일기장 만들기·참여하기 버튼 |
+| B1 | 홈 (내 일기장 목록) | 오늘 카드(빠른 감정 기록, 이번 주 기록), 지난 오늘, 참여 중인 일기장 카드, 오늘 작성 여부 표시, 일기장 만들기·참여하기 버튼 |
 | B2 | 일기장 만들기 | 이름, 커버 색상, 혼자/함께 쓰기, 늦게 쓰기 기간 |
 | B3 | 초대 코드로 참여 | 코드 입력 → 일기장 미리보기 → 참여 요청 |
 | B4 | 참여 대기 | 요청 보낸 일기장 목록, 요청 취소 |
@@ -536,6 +540,9 @@ entries(diary\_id, entry\_date), entries(author\_id, entry\_date), entry\_unlock
 | 계정 연결 | Supabase 수동 연결(linkIdentity), expo-apple-authentication | 기술 검증 1·2번 |
 | 날짜 | dayjs + utc·timezone 플러그인 | 날짜 계산은 한 모듈에서만 |
 | 글자 수 | grapheme 분리 라이브러리 | Hermes의 Intl.Segmenter 지원 여부 검증 후 결정 |
+| 그림·아이콘 | react-native-svg, react-native-svg-transformer | design/assets의 SVG 사용, 레이스·줄무늬도 SVG |
+| 글꼴 | expo-font, @expo-google-fonts/jua · gowun-dodum · gaegu | 모두 OFL |
+| 클립보드 | expo-clipboard | B3 붙여넣기, 초대 코드 복사 |
 | 애니메이션·진동 | react-native-reanimated, expo-haptics | 열림 애니메이션 |
 | 오류 수집 | Sentry 무료 플랜(선택) | 출시 전 연결 |
 | 배포 | 개발 중 로컬 빌드, 출시는 EAS Build, 작은 수정은 EAS Update |  |
@@ -550,7 +557,8 @@ src/features/        auth, diary, entry, member, notification, settings
 src/lib/             supabase, query, date, image, text(글자 수)
 src/constants/       policy.ts(정책 상수표 그대로), emotions.ts, reactions.ts, prompts.ts
 src/copy/ko.ts       모든 문구와 오류 코드 문구
-src/theme/           tokens.ts(라이트·다크)
+src/theme/           tokens.ts(라이트·다크), avatar-map.json
+assets/              design/assets에서 가져온 로고·아이콘·그림
 supabase/            migrations/, functions/
 ```
 
@@ -574,11 +582,11 @@ supabase/            migrations/, functions/
 
 1. 기반: 착수 첫 주 기술 검증, Expo 프로젝트, Supabase 연결, 익명 로그인, 프로필 만들기, 핑크 테마 토큰 (A1, A3, A4)
 2. 일기장: 만들기, 홈 목록, 일기장 설정, 혼자 쓰기 일기장부터 (B1, B2, E1)
-3. 일기 작성: 작성·수정·삭제, 사진 압축·썸네일 업로드, 감정 선택, 하루 1개 제약 (D1, D2)
-4. 보관 화면: 주간 그리드, 월간 캘린더, 연간 보기, 하루 모아보기 (C1\~C4)
+3. 일기 작성: 작성·수정·삭제, 사진 압축·썸네일 업로드, 감정 선택, 하루 1개 제약, 홈에서 감정 눌러 바로 쓰기 (B1, D1, D2)
+4. 보관 화면: 주간 그리드, 월간 캘린더, 연간 보기, 하루 모아보기, 홈의 이번 주 기록·지난 오늘 (B1, C1\~C4)
 5. 공유: 초대 코드, 참여 요청·승인, 멤버 관리 (B3, B4, E2)
-6. 공개 규칙: entry\_unlocks, RLS 정책, 늦은 작성과 자동 공개
-7. 반응: 댓글, 리액션 (D2)
+6. 공개 규칙: entry\_unlocks, RLS 정책, 늦은 작성과 자동 공개, 주간 화면의 오늘 현황 (C1)
+7. 반응: 댓글, 리액션, 카드에서 바로 반응 (C4, D2)
 8. 알림: 푸시 토큰, 트리거, 알림 화면, 저녁 리마인드 (F1, G3)
 9. 탈퇴·삭제: 멤버 탈퇴, 주인 위임·삭제, 주인 맡기 요청, 계정 삭제 Edge Function (E3, G4)
 10. 보안·스토어 대응: 앱 잠금, 신고·차단, 개인정보처리방침 (A2, G2, G4)
@@ -620,6 +628,11 @@ v2 후보(무료로 가능, 구현 난도 순): 일기 PDF 내보내기, 공주 
 | T24 | 리마인드 21:00, 함께 쓰기 일기장 미작성 | 21:00\~21:30 사이 1회, 모두 썼으면 발송 안 함 |
 | T25 | 주인 60일 미접속 → 멤버 맡기 요청 → 7일 경과 | 요청자에게 자동 위임 |
 | T26 | 정지된 계정으로 실행 | 이용 제한 안내, 쓰기 불가 |
+| T27 | 안 쓴 일기장 2개인 상태에서 B1 감정 탭 | "어디에 쓸까요?" → 선택한 일기장의 D1이 그 감정으로 열림 |
+| T28 | 모든 일기장에 오늘 일기를 쓴 뒤 B1 | 오늘 카드가 완료 상태, 보기 → C4(오늘) |
+| T29 | 1년 전·1개월 전 일기가 있거나 없는 경우, 3월 31일 | 1년 전 우선 표시, 둘 다 없으면 카드 없음, 없는 날짜(2월 31일)는 건너뜀 |
+| T30 | 나는 안 쓰고 친구 2명이 쓴 상태의 C1, 그중 1명 차단 | "오늘 1명이 썼어요", 내가 저장하면 현황 카드 사라짐 |
+| T31 | C4 카드에서 반응 추가·교체·취소 | D2에 들어가지 않고 반영, D2에도 같은 값 |
 
 ## 무료 운영
 

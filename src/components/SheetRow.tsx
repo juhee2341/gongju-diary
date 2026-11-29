@@ -1,6 +1,7 @@
 /** 바텀시트·설정 화면의 한 줄 버튼 */
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { MIN_TOUCH } from '@/constants/policy';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, spacing } from '@/theme/tokens';

@@ -5,6 +5,7 @@
 import type { Emotion } from '@/constants/emotions';
 import type { Reaction } from '@/constants/reactions';
 import { MIN_AGE } from '@/constants/policy';
+import type { AvatarArt } from '@/theme/avatars';
 
 /** "{N}자까지" 같은 자리표시자 치환 */
 export function fill(template: string, vars: Record<string, string | number>): string {
@@ -73,6 +74,33 @@ export const ko = {
     discardStay: '계속 쓰기',
     openSettings: '설정 열기',
   },
+  /** [A4] 아바타 그림 이름(스크린리더) — avatar-map.json의 그림 키 */
+  avatarNames: {
+    crown: '왕관',
+    princess: '공주',
+    unicorn: '유니콘',
+    blossom: '벚꽃',
+    ribbon: '리본',
+    heart: '하트',
+    strawberry: '딸기',
+    cupcake: '컵케이크',
+    moon: '달',
+    star: '별',
+    rainbow: '무지개',
+    butterfly: '나비',
+    bunny: '토끼',
+    cat: '고양이',
+    bear: '곰',
+    peach: '복숭아',
+    tulip: '튤립',
+    bubble: '비눗방울',
+    gem: '보석',
+    wand: '요술봉',
+    castle: '성',
+    cake: '케이크',
+    ballet: '발레 슈즈',
+    chick: '병아리',
+  } satisfies Record<AvatarArt, string>,
   tabs: {
     home: '홈',
     notifications: '알림',
@@ -337,6 +365,8 @@ export const ko = {
     photoRetry: '사진 다시 불러오기',
     photoPage: '사진 {N}/{TOTAL}',
     reactionCount: '{리액션} {N}',
+    /** [C4] 카드 하단 리액션 수 */
+    reactionTotal: '반응 {N}',
     reactedBy: '{리액션}을 누른 공주들',
     comments: '댓글 {N}',
     firstComment: '첫 댓글을 남겨 보세요',

@@ -4,8 +4,13 @@
  * 잠긴 일기의 감정은 숫자 집계에만 반영(서버가 emotion을 주지 않음)
  */
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { EMOTION_ICONS, EMOTIONS, type Emotion } from '@/constants/emotions';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { EmotionIcon } from '@/components/art';
+import { EMOTIONS, type Emotion } from '@/constants/emotions';
+
+const MONTH_ICON = 20;
+const BAR_ICON = 22;
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import type { MyDiary } from '@/features/diary/api';
 import { isAutoPublic, lastDayOfMonth, monthGrid, weekdayLabel, weekdayOrder, writableRange, type YearMonth } from '@/lib/date';
@@ -46,7 +51,7 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
             const n = byDate.get(d)?.length ?? 0;
             const isToday = d === today;
             const mark = mine?.emotion
-              ? EMOTION_ICONS[mine.emotion]
+              ? ''
               : disabled
                 ? ''
                 : d >= range.from && d <= today
@@ -68,7 +73,11 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
                     {Number(d.slice(8))}
                   </Text>
                 </View>
-                <Text style={[styles.mark, { color: colors.textSub }]}>{mark}</Text>
+                {mine?.emotion ? (
+                  <EmotionIcon emotion={mine.emotion} size={MONTH_ICON} />
+                ) : (
+                  <Text style={[styles.mark, { color: colors.textSub }]}>{mark}</Text>
+                )}
                 {diary.is_shared && n > 0 && <Text style={[styles.count, { color: colors.textSub }]}>{n}</Text>}
               </Pressable>
             );
@@ -83,7 +92,7 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
         ) : (
           bars.map((e) => (
             <View key={e} style={styles.barRow} accessible accessibilityLabel={`${emotionLabels[e]} ${fill(ko.diaryMain.timesCount, { N: counts.get(e)! })}`}>
-              <Text style={styles.barIcon}>{EMOTION_ICONS[e]}</Text>
+              <EmotionIcon emotion={e} size={BAR_ICON} />
               <View style={[styles.barTrack, { backgroundColor: colors.background }]}>
                 <View style={[styles.barFill, { width: `${(counts.get(e)! / max) * 100}%`, backgroundColor: colors.emotion[e] }]} />
               </View>
@@ -107,7 +116,6 @@ const styles = StyleSheet.create({
   summary: { marginTop: spacing.lg, borderRadius: radius.card, padding: spacing.lg, gap: spacing.sm },
   summaryTitle: { fontSize: fontSize.body, fontWeight: '800' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  barIcon: { width: 28, fontSize: fontSize.title - 2 },
   barTrack: { flex: 1, height: 12, borderRadius: 6, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 6 },
   barNum: { width: 24, textAlign: 'right', fontSize: fontSize.caption },

@@ -4,7 +4,8 @@
  * TODO(10단계 #9) 남의 댓글 길게 누르기 → 신고·차단
  */
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
 import { COMMENT_MAX_CHARS, MIN_TOUCH } from '@/constants/policy';
@@ -88,7 +89,7 @@ export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
         );
       })}
 
-      <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      <View style={[styles.inputRow, { borderColor: colors.line, backgroundColor: colors.surface }]}>
         <TextInput
           value={text}
           onChangeText={(t) => {

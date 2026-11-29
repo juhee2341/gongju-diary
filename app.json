@@ -4,7 +4,7 @@
     "slug": "gongju-diary",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/app-icon/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
@@ -12,10 +12,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/app-icon/adaptive-foreground.png",
+        "backgroundImage": "./assets/app-icon/adaptive-background.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.gongjudiary.app"
@@ -28,7 +26,17 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-image",
-      "expo-localization"
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/app-icon/splash-symbol.png",
+          "imageWidth": 160,
+          "backgroundColor": "#F58FB0",
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "scheme": "gongju",
     "experiments": {

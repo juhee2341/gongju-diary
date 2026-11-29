@@ -1,5 +1,5 @@
 /** [F1] 알림 — 8단계에서 구현 */
-import { Text } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ko } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';

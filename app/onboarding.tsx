@@ -1,16 +1,8 @@
 /** [A3] 온보딩: 소개 카드 3장 → 약관 동의 → A4 */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
@@ -19,9 +11,12 @@ import { fill, ko } from '@/copy/ko';
 import { TermsSheet } from '@/features/auth/TermsSheet';
 import { deviceStore } from '@/lib/device';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Illust } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
-const ART = ['📖', '🔒', '🎀'] as const;
+/** 온보딩 그림(design/assets/illust) */
+const ART = ['diary', 'lock', 'together'] as const;
+const ART_SIZE = 160;
 
 export default function Onboarding() {
   const { colors } = useTheme();
@@ -80,7 +75,7 @@ export default function Onboarding() {
             accessibilityLabel={`${fill(ko.onboarding.pageLabel, { N: index + 1 })}. ${item.title}. ${item.body}`}
           >
             <View style={[styles.art, { backgroundColor: colors.primarySoft }]}>
-              <Text style={styles.artEmoji}>{ART[index]}</Text>
+              <Illust name={ART[index] ?? 'diary'} size={ART_SIZE} />
             </View>
             <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
             <Text style={[styles.body, { color: colors.textSub }]}>{item.body}</Text>
@@ -90,7 +85,7 @@ export default function Onboarding() {
 
       <View style={styles.dots}>
         {ko.onboarding.pages.map((_, i) => (
-          <View key={i} style={[styles.dot, { backgroundColor: i === page ? colors.primary : colors.border }]} />
+          <View key={i} style={[styles.dot, { backgroundColor: i === page ? colors.primary : colors.line }]} />
         ))}
       </View>
 
@@ -116,7 +111,6 @@ const styles = StyleSheet.create({
   skip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center' },
   page: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xxl, gap: spacing.lg },
   art: { width: 200, height: 200, borderRadius: radius.card, alignItems: 'center', justifyContent: 'center' },
-  artEmoji: { fontSize: fontSize.display * 2.5 },
   title: { fontSize: fontSize.title + 2, fontWeight: '800', textAlign: 'center' },
   body: { fontSize: fontSize.body, textAlign: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginVertical: spacing.lg },

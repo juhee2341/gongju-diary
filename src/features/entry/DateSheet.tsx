@@ -2,12 +2,14 @@
  * [D1] 날짜 선택 바텀시트: 작성 가능 날짜만 선택, 이미 쓴 날짜는 체크 + 비활성.
  * 범위가 최대 8일이라 달력 대신 날짜 칩 목록으로 보여준다.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
 import { addDays, diffDays, formatListDate } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 type Props = {
@@ -41,7 +43,7 @@ export function DateSheet({ visible, from, to, today, selected, written, onSelec
                 styles.chip,
                 {
                   backgroundColor: on ? colors.primarySoft : colors.background,
-                  borderColor: on ? colors.primary : colors.border,
+                  borderColor: on ? colors.primary : colors.line,
                   opacity: done ? 0.45 : 1,
                 },
               ]}
@@ -50,7 +52,12 @@ export function DateSheet({ visible, from, to, today, selected, written, onSelec
                 {formatListDate(d, today)}
                 {d === today ? ko.write.todaySuffix : ''}
               </Text>
-              {done && <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>✓ {ko.write.dateWritten}</Text>}
+              {done && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                  <Icon name="check" size={fontSize.caption} color={colors.textSub} />
+                  <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{ko.write.dateWritten}</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}

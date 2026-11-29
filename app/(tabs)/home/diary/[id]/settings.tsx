@@ -5,7 +5,8 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { SheetRow } from '@/components/SheetRow';
@@ -215,7 +216,7 @@ export default function DiarySettings() {
             <Switch
               value={!diary.muted}
               onValueChange={(v) => void toggleNotify(v)}
-              trackColor={{ true: colors.primary, false: colors.border }}
+              trackColor={{ true: colors.primary, false: colors.line }}
               thumbColor={diary.muted ? colors.surface : colors.onPrimary}
               accessibilityLabel={ko.diarySettings.notify}
             />

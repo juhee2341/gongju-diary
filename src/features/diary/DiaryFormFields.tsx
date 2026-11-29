@@ -1,7 +1,9 @@
 /**
  * [B2, E1] 일기장 입력 요소: 커버 미리보기, 이름 입력, 커버 색상 칩, 쓰기 방식 카드, 늦게 쓰기 기간 세그먼트
  */
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Illust } from '@/components/art';
+import { Text, TextInput } from '@/components/Text';
 import { useToast } from '@/components/Toast';
 import {
   COVER_COLORS,
@@ -15,6 +17,9 @@ import { errorCopy, fill, ko } from '@/copy/ko';
 import { clampGraphemes, graphemeLength, normalizeSingleLine } from '@/lib/text';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
+
+/** 쓰기 방식 카드 그림 크기 */
+const MODE_ART = 56;
 
 /** 커버 미리보기 카드(선택한 색 + 이름) */
 export function CoverPreview({ name, cover, right }: { name: string; cover: CoverColorKey; right?: React.ReactNode }) {
@@ -46,7 +51,7 @@ export function DiaryNameInput({
   const count = graphemeLength(normalizeSingleLine(value));
   return (
     <View>
-      <View style={[styles.inputRow, { borderColor: banned ? colors.danger : colors.border, backgroundColor: colors.surface }]}>
+      <View style={[styles.inputRow, { borderColor: banned ? colors.danger : colors.line, backgroundColor: colors.surface }]}>
         <TextInput
           value={value}
           onChangeText={(t) => {
@@ -99,8 +104,8 @@ export function CoverPicker({ value, onChange }: { value: CoverColorKey; onChang
 export function ModeCards({ isShared, onChange }: { isShared: boolean | null; onChange: (v: boolean) => void }) {
   const { colors } = useTheme();
   const items = [
-    { shared: false, title: ko.diary.solo, desc: ko.diary.soloDesc, icon: '📔' },
-    { shared: true, title: ko.diary.shared, desc: ko.diary.sharedDesc, icon: '👭' },
+    { shared: false, title: ko.diary.solo, desc: ko.diary.soloDesc, illust: 'diary' as const },
+    { shared: true, title: ko.diary.shared, desc: ko.diary.sharedDesc, illust: 'together' as const },
   ];
   return (
     <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel={ko.diary.modeLabel}>
@@ -115,10 +120,10 @@ export function ModeCards({ isShared, onChange }: { isShared: boolean | null; on
             onPress={() => onChange(it.shared)}
             style={[
               styles.modeCard,
-              { backgroundColor: on ? colors.primarySoft : colors.surface, borderColor: on ? colors.primary : colors.border },
+              { backgroundColor: on ? colors.primarySoft : colors.surface, borderColor: on ? colors.primary : colors.line },
             ]}
           >
-            <Text style={styles.modeIcon}>{it.icon}</Text>
+            <Illust name={it.illust} size={MODE_ART} />
             <Text style={[styles.modeTitle, { color: on ? colors.primary : colors.text }]}>{it.title}</Text>
             <Text style={[styles.modeDesc, { color: colors.textSub }]}>{it.desc}</Text>
           </Pressable>
@@ -188,7 +193,6 @@ const styles = StyleSheet.create({
   chip: { width: CHIP, height: CHIP, borderRadius: CHIP / 2, borderWidth: 3 },
   modes: { flexDirection: 'row', gap: spacing.md },
   modeCard: { flex: 1, borderWidth: 1.5, borderRadius: radius.card, padding: spacing.lg, gap: spacing.xs, minHeight: 120 },
-  modeIcon: { fontSize: fontSize.title + 4 },
   modeTitle: { fontSize: fontSize.body + 1, fontWeight: '800' },
   modeDesc: { fontSize: fontSize.caption },
   lateWrap: { gap: spacing.sm },

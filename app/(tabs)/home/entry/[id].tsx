@@ -6,21 +6,15 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Text } from '@/components/Text';
 import { AvatarView } from '@/components/AvatarView';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetRow } from '@/components/SheetRow';
 import { useToast } from '@/components/Toast';
-import { EMOTION_ICONS } from '@/constants/emotions';
+import { EmotionIcon, Icon } from '@/components/art';
+
+const EMOTION_SIZE = 32;
 import { CARD_AVATAR_SIZE, MIN_TOUCH } from '@/constants/policy';
 import { emotionLabels, errorCopy, fill, ko } from '@/copy/ko';
 import { useDiary } from '@/features/diary/api';
@@ -167,7 +161,7 @@ export default function EntryDetail() {
                     <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="disk" />
                   ) : photos.isError ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={ko.entry.photoRetry} onPress={() => void photos.refetch()} style={styles.retry}>
-                      <Text style={{ fontSize: fontSize.display }}>🔄</Text>
+                      <Icon name="refresh" size={fontSize.display} color={colors.textSub} />
                     </Pressable>
                   ) : null}
                 </View>
@@ -177,7 +171,7 @@ export default function EntryDetail() {
           {e.photo_paths.length > 1 && (
             <View style={styles.dots}>
               {e.photo_paths.map((p, i) => (
-                <View key={p} style={[styles.dot, { backgroundColor: i === page ? colors.primary : colors.border }]} />
+                <View key={p} style={[styles.dot, { backgroundColor: i === page ? colors.primary : colors.line }]} />
               ))}
             </View>
           )}
@@ -185,9 +179,7 @@ export default function EntryDetail() {
       )}
 
       <View style={styles.meta}>
-        <Text style={styles.emotionIcon} accessibilityLabel={emotionLabels[e.emotion]}>
-          {EMOTION_ICONS[e.emotion]}
-        </Text>
+        <EmotionIcon emotion={e.emotion} size={EMOTION_SIZE} />
         <Text style={[styles.emotionLabel, { color: colors.text }]}>{emotionLabels[e.emotion]}</Text>
         {e.is_late && <Badge label={ko.entry.late} color={colors.accent} />}
         {e.edited && <Badge label={ko.entry.edited} color={colors.textSub} />}
@@ -233,7 +225,6 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
-  emotionIcon: { fontSize: fontSize.title + 6 },
   emotionLabel: { fontSize: fontSize.body + 1, fontWeight: '700' },
   badge: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   body: { fontSize: fontSize.body + 1, lineHeight: 26 },

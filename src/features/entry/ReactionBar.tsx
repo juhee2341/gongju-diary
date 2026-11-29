@@ -4,11 +4,15 @@
  */
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useToast } from '@/components/Toast';
 import { MIN_TOUCH } from '@/constants/policy';
-import { REACTION_ICONS, REACTIONS, type Reaction } from '@/constants/reactions';
+import { ReactionIcon } from '@/components/art';
+import { REACTIONS, type Reaction } from '@/constants/reactions';
+
+const ICON = 26;
 import { errorCopy, fill, ko, reactionLabels } from '@/copy/ko';
 import type { MemberPreview } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
@@ -58,14 +62,14 @@ export function ReactionBar({ entryId, myId, members }: Props) {
             accessibilityState={{ selected: on }}
             onPress={() => void press(r)}
             onLongPress={() => n > 0 && setListFor(r)}
-            style={[styles.item, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primarySoft : colors.surface }]}
+            style={[styles.item, { borderColor: on ? colors.primary : colors.line, backgroundColor: on ? colors.primarySoft : colors.surface }]}
           >
-            <Text style={styles.icon}>{REACTION_ICONS[r]}</Text>
+            <ReactionIcon reaction={r} size={ICON} />
             {n > 0 && <Text style={[styles.count, { color: on ? colors.primary : colors.textSub }]}>{n}</Text>}
           </Pressable>
         );
       })}
-      <BottomSheet visible={!!listFor} onClose={() => setListFor(null)} title={listFor ? fill(ko.entry.reactedBy, { 리액션: `${REACTION_ICONS[listFor]} ${reactionLabels[listFor]}` }) : ''}>
+      <BottomSheet visible={!!listFor} onClose={() => setListFor(null)} title={listFor ? fill(ko.entry.reactedBy, { 리액션: reactionLabels[listFor] }) : ''}>
         {people.map((m, i) => (
           <View key={m?.user_id ?? i} style={styles.person}>
             <MemberAvatar member={m} size={28} />
@@ -90,7 +94,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     justifyContent: 'center',
   },
-  icon: { fontSize: fontSize.title },
   count: { fontSize: fontSize.caption, fontWeight: '700' },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH },
 });

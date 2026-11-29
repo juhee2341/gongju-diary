@@ -5,20 +5,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarView } from '@/components/AvatarView';
+import { avatarArtOf } from '@/theme/avatars';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
 import { AVATAR_EMOJI_DEFAULT, AVATAR_EMOJIS, AVATAR_GRID_COLUMNS } from '@/constants/avatars';
@@ -148,7 +139,7 @@ export default function ProfileNew() {
                 <Pressable
                   key={e}
                   accessibilityRole="button"
-                  accessibilityLabel={fill(ko.profile.avatarLabel, { E: e })}
+                  accessibilityLabel={fill(ko.profile.avatarLabel, { E: ko.avatarNames[avatarArtOf(e)] })}
                   accessibilityState={{ selected: emoji === e }}
                   onPress={() => setEmoji(e)}
                   style={[
@@ -156,7 +147,7 @@ export default function ProfileNew() {
                     { backgroundColor: emoji === e ? colors.primarySoft : 'transparent', borderColor: emoji === e ? colors.primary : 'transparent' },
                   ]}
                 >
-                  <Text style={styles.cellEmoji}>{e}</Text>
+                  <AvatarView size={GRID_AVATAR} emoji={e} />
                 </Pressable>
               ))}
             </View>
@@ -165,7 +156,7 @@ export default function ProfileNew() {
           )}
 
           <View>
-            <View style={[styles.inputRow, { borderColor: hasBanned ? colors.danger : colors.border, backgroundColor: colors.surface }]}>
+            <View style={[styles.inputRow, { borderColor: hasBanned ? colors.danger : colors.line, backgroundColor: colors.surface }]}>
               <TextInput
                 value={nickname}
                 onChangeText={onChangeNickname}
@@ -201,6 +192,9 @@ export default function ProfileNew() {
 
 const CELL = MIN_TOUCH + spacing.sm;
 
+/** [A4] 아바타 고르기 칸 안의 그림 크기 */
+const GRID_AVATAR = 40;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: spacing.xl, gap: spacing.xl },
@@ -211,7 +205,6 @@ const styles = StyleSheet.create({
   toggleItem: { minHeight: MIN_TOUCH, minWidth: 96, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, maxWidth: (CELL + spacing.xs) * AVATAR_GRID_COLUMNS, alignSelf: 'center' },
   cell: { width: CELL, height: CELL, borderRadius: radius.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  cellEmoji: { fontSize: fontSize.title + 6 },
   inputRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.card, paddingHorizontal: spacing.lg, minHeight: MIN_TOUCH + spacing.md },
   input: { flex: 1, fontSize: fontSize.body + 1, paddingVertical: spacing.md },
   error: { fontSize: fontSize.caption, marginTop: spacing.xs, marginLeft: spacing.sm },

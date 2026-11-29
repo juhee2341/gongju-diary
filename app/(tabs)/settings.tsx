@@ -1,5 +1,6 @@
 /** [G1] 설정 — 11단계에서 구현. 화면 모드 선택만 먼저 둔다(테마 토큰 확인용) */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
@@ -24,7 +25,7 @@ export default function Settings() {
             accessibilityRole="radio"
             accessibilityState={{ checked: mode === m }}
             onPress={() => setMode(m)}
-            style={[styles.chip, { backgroundColor: mode === m ? colors.primarySoft : colors.surface, borderColor: mode === m ? colors.primary : colors.border }]}
+            style={[styles.chip, { backgroundColor: mode === m ? colors.primarySoft : colors.surface, borderColor: mode === m ? colors.primary : colors.line }]}
           >
             <Text style={{ color: mode === m ? colors.primary : colors.text, fontWeight: '600' }}>{ko.settings.themeModes[m]}</Text>
           </Pressable>

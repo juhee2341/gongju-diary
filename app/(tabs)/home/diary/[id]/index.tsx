@@ -4,7 +4,8 @@
  */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
 import { CARD_AVATAR_SIZE, HOME_AVATAR_PREVIEW, MIN_TOUCH } from '@/constants/policy';
@@ -23,6 +24,7 @@ import { useToday } from '@/hooks/useToday';
 import { addDays, addMonths, formatWeekRange, formatYearMonth, startOfWeek, yearMonthOf, type YearMonth } from '@/lib/date';
 import { archiveTab, type ArchiveTab } from '@/lib/device';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 const TABS: ArchiveTab[] = ['week', 'month', 'year'];
@@ -100,7 +102,7 @@ export default function DiaryMain() {
                 onPress={() => router.push({ pathname: '/home/diary/[id]/settings', params: { id } })}
                 style={styles.icon}
               >
-                <Text style={{ fontSize: fontSize.title }}>⚙️</Text>
+                <Icon name="settings" />
               </Pressable>
             </View>
           ),

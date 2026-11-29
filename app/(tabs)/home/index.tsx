@@ -5,7 +5,8 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarView } from '@/components/AvatarView';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -24,7 +25,11 @@ import { useToday } from '@/hooks/useToday';
 import { formatListDate } from '@/lib/date';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon, Symbol } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
+
+/** [B1] 빈 상태 일기장 심볼 크기 */
+const EMPTY_ART = 120;
 
 export default function Home() {
   const { colors } = useTheme();
@@ -80,7 +85,7 @@ export default function Home() {
           onPress={() => setSearchOpen((v) => !v)}
           style={styles.iconBtn}
         >
-          <Text style={{ fontSize: fontSize.title }}>🔍</Text>
+          <Icon name="search" />
         </Pressable>
       )}
       <Pressable
@@ -104,7 +109,7 @@ export default function Home() {
           placeholder={ko.home.searchPlaceholder}
           placeholderTextColor={colors.textSub}
           accessibilityLabel={ko.home.search}
-          style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.line, color: colors.text }]}
           autoFocus
         />
       )}
@@ -156,7 +161,7 @@ export default function Home() {
             </View>
           ) : (
             <View style={styles.empty}>
-              <Text style={styles.emptyArt}>👑</Text>
+              <Symbol size={EMPTY_ART} />
               <Text style={[styles.emptyText, { color: colors.textSub }]}>{ko.home.empty}</Text>
             </View>
           )
@@ -174,7 +179,7 @@ export default function Home() {
         }
       />
 
-      <View style={[styles.bottom, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+      <View style={[styles.bottom, { borderTopColor: colors.line, backgroundColor: colors.background }]}>
         <Button label={ko.home.create} style={styles.flex} onPress={goCreate} blocked={!online} onBlockedPress={() => toast(ko.common.offline)} />
         <Pressable
           accessibilityRole="button"
@@ -235,7 +240,6 @@ const styles = StyleSheet.create({
   skeletonWrap: { gap: spacing.md },
   skeleton: { height: 96, borderRadius: radius.card },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  emptyArt: { fontSize: fontSize.display * 2 },
   emptyText: { fontSize: fontSize.body },
   together: { borderRadius: radius.card, padding: spacing.lg, gap: spacing.md, marginTop: spacing.sm },
   togetherTitle: { fontSize: fontSize.body + 1, fontWeight: '700' },

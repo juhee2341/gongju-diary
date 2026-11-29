@@ -5,7 +5,8 @@
  */
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { SheetRow } from '@/components/SheetRow';
@@ -22,6 +23,7 @@ import { confirm } from '@/lib/confirm';
 import { deviceTimezone, formatListDate, todayIn } from '@/lib/date';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
+import { ReactionIcon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 export default function Members() {
@@ -114,7 +116,7 @@ export default function Members() {
                 </Text>
                 <View style={styles.chips}>
                   <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{fill(ko.members.requested, { 날짜: fmt(r.created_at) })}</Text>
-                  {r.former_member && <Text style={[styles.chip, { color: colors.textSub, borderColor: colors.border }]}>{ko.members.formerMember}</Text>}
+                  {r.former_member && <Text style={[styles.chip, { color: colors.textSub, borderColor: colors.line }]}>{ko.members.formerMember}</Text>}
                   {r.blocked && <Text style={[styles.chip, { color: colors.danger, borderColor: colors.danger }]}>{ko.members.blockedUser}</Text>}
                 </View>
               </View>
@@ -131,9 +133,12 @@ export default function Members() {
           <View key={m.user_id} style={[styles.row, { backgroundColor: colors.surface }]}>
             <MemberAvatar member={m} size={DAY_AVATAR_SIZE} />
             <View style={styles.body}>
-              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-                {m.nickname} {m.role === 'owner' ? '👑' : ''}
-              </Text>
+              <View style={styles.nameRow}>
+                <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+                  {m.nickname}
+                </Text>
+                {m.role === 'owner' && <ReactionIcon reaction="crown" size={OWNER_ICON} label={ko.diarySettings.owner} />}
+              </View>
               <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{fill(ko.members.joined, { 날짜: formatListDate(m.joined_date, today) })}</Text>
             </View>
             {isOwner && m.user_id !== myId && (
@@ -158,7 +163,10 @@ export default function Members() {
   );
 }
 
+const OWNER_ICON = 18;
+
 const styles = StyleSheet.create({
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   content: { padding: spacing.xl, gap: spacing.xl },
   section: { gap: spacing.sm },
   sectionTitle: { fontSize: fontSize.body, fontWeight: '800' },
