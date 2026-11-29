@@ -1,6 +1,7 @@
 /**
  * [D1] 일기 작성/수정
- * params: diaryId(필수), date(작성 모드 기본 날짜, 없으면 오늘), entryId(수정 모드)
+ * params: diaryId(필수), date(작성 모드 기본 날짜, 없으면 오늘), entryId(수정 모드),
+ *         emotion(B1 오늘 카드에서 고른 감정 — 복원한 임시저장의 감정보다 우선)
  * TODO(8단계 #7) 함께 쓰기 첫 저장이면 알림 권한 요청
  */
 import * as Clipboard from 'expo-clipboard';
@@ -13,7 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetRow } from '@/components/SheetRow';
 import { useToast } from '@/components/Toast';
-import type { Emotion } from '@/constants/emotions';
+import { EMOTIONS, type Emotion } from '@/constants/emotions';
+import { Button } from '@/components/Button';
+import { TopBar } from '@/components/TopBar';
 import { DAILY_PROMPTS } from '@/constants/prompts';
 import { DRAFT_INTERVAL_MS, ENTRY_MAX_CHARS, ENTRY_MIN_CHARS, MAX_PHOTOS, MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
@@ -43,14 +46,18 @@ import { processEntryPhoto } from '@/lib/image';
 import { AppError } from '@/lib/supabase';
 import { clampGraphemes, graphemeLength, normalizeBody } from '@/lib/text';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Icon } from '@/components/art';
-import { fontSize, radius, spacing } from '@/theme/tokens';
+import { Icon, ReactionIcon } from '@/components/art';
+import { fontSize, radius, spacing, stroke } from '@/theme/tokens';
+
+const CHIP_ICON = 16;
+const SECTION_ICON = 24;
 
 type Photo = PhotoItem & { key: string };
 type Progress = { phase: 'upload'; done: number; total: number } | { phase: 'save' } | null;
 
 export default function WriteEntry() {
-  const params = useLocalSearchParams<{ diaryId: string; date?: string; entryId?: string }>();
+  const params = useLocalSearchParams<{ diaryId: string; date?: string; entryId?: string; emotion?: string }>();
+  const pickedEmotion = (EMOTIONS as readonly string[]).includes(params.emotion ?? '') ? (params.emotion as Emotion) : null;
   const diaryId = params.diaryId;
   const editId = params.entryId;
   const isEdit = !!editId;
@@ -67,7 +74,8 @@ export default function WriteEntry() {
 
   const [entryId] = useState(() => editId ?? newEntryId());
   const [date, setDate] = useState(params.date ?? today);
-  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const [emotion, setEmotion] = useState<Emotion | null>(pickedEmotion);
+  const [draftSaved, setDraftSaved] = useState(false);
   const [content, setContent] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [failed, setFailed] = useState<number[]>([]);
@@ -104,12 +112,12 @@ export default function WriteEntry() {
         ]),
       );
       if (!resume) return void drafts.remove(diaryId, d);
-      setEmotion((draft.emotion as Emotion | null) ?? null);
+      setEmotion(pickedEmotion ?? (draft.emotion as Emotion | null) ?? null);
       setContent(draft.content);
       setPhotos(draft.photos.map((p, i) => ({ kind: 'local', ...p, key: `draft-${i}-${p.thumb}` })));
       setDirty(true);
     },
-    [diaryId],
+    [diaryId, pickedEmotion],
   );
   useEffect(() => {
     if (isEdit || initialized.current) return;
@@ -130,7 +138,7 @@ export default function WriteEntry() {
         content: s.content,
         photos: s.photos.filter((p) => p.kind === 'local').map((p) => ({ full: (p as { full: string }).full, thumb: (p as { thumb: string }).thumb })),
         savedAt: new Date().toISOString(),
-      });
+      }).then(() => setDraftSaved(true));
     }, DRAFT_INTERVAL_MS);
     return () => clearInterval(t);
   }, [isEdit, diaryId]);
@@ -143,18 +151,23 @@ export default function WriteEntry() {
 
   const bodyCount = graphemeLength(normalizeBody(content));
   const tooShort = photos.length === 0 && bodyCount > 0 && bodyCount < ENTRY_MIN_CHARS;
-  const canSave = !!emotion && (photos.length > 0 || bodyCount >= ENTRY_MIN_CHARS) && !progress;
+  const enough = photos.length > 0 || bodyCount >= ENTRY_MIN_CHARS;
+  const canSave = !!emotion && enough && !progress;
+  /** 비활성일 때 버튼 위 안내: 감정이 없으면 감정, 있으면 내용 */
+  const saveHint = progress ? null : !emotion ? ko.write.needEmotion : !enough ? ko.write.needMore : null;
   const prompt = DAILY_PROMPTS[promptIndexFor(today, promptRefresh)];
 
   const change = <T,>(setter: (v: T) => void) => (v: T) => {
     setter(v);
     setDirty(true);
+    setDraftSaved(false);
   };
 
   const onChangeContent = (t: string) => {
     const r = clampGraphemes(t, ENTRY_MAX_CHARS);
     setContent(r.value);
     setDirty(true);
+    setDraftSaved(false);
     if (r.truncated) toast(fill(ko.common.maxChars, { N: ENTRY_MAX_CHARS }));
   };
 
@@ -295,41 +308,39 @@ export default function WriteEntry() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={ko.common.close} onPress={close} style={styles.barBtn}>
-          <Icon name="close" />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isEdit}
-          onPress={() => setDateOpen(true)}
-          style={[styles.dateChip, { backgroundColor: colors.primarySoft, opacity: isEdit ? 0.7 : 1 }]}
-        >
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>
-            {isEdit ? ko.write.editTitle + ' · ' : ''}
-            {formatListDate(date, today)}
-            {date === today ? ko.write.todaySuffix : ''}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canSave }}
-          disabled={!canSave}
-          onPress={() => void save()}
-          style={styles.barBtn}
-        >
-          <Text style={{ color: canSave ? colors.primary : colors.textSub, fontWeight: '800', fontSize: fontSize.body + 1 }}>
-            {ko.write.save}
-          </Text>
-        </Pressable>
-      </View>
+      <TopBar
+        inset={false}
+        left={{ icon: 'close', onPress: () => void close() }}
+        title={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${isEdit ? ko.write.editTitle + ', ' : ''}${formatListDate(date, today)}`}
+            accessibilityHint={isEdit ? undefined : ko.write.datePickerTitle}
+            disabled={isEdit}
+            onPress={() => setDateOpen(true)}
+            style={[styles.dateChip, { backgroundColor: colors.primarySoft, borderColor: colors.deco, opacity: isEdit ? 0.7 : 1 }]}
+          >
+            <Icon name="calendar" size={CHIP_ICON} color={colors.primaryText} />
+            <Text style={[styles.dateText, { color: colors.primaryText }]} numberOfLines={1}>
+              {isEdit ? ko.write.editTitle + ' · ' : ''}
+              {formatListDate(date, today)}
+              {date === today ? ko.write.todaySuffix : ''}
+            </Text>
+            {!isEdit && <Icon name="down" size={CHIP_ICON} color={colors.primaryText} />}
+          </Pressable>
+        }
+        right={<View />}
+      />
       {isLate(date, today) && (
         <Text style={[styles.lateNotice, { color: colors.accent }]}>{ko.write.lateNotice}</Text>
       )}
 
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.section, { color: colors.text }]}>{ko.write.moodQuestion}</Text>
+          <View style={styles.sectionRow}>
+            <ReactionIcon reaction="heart" size={SECTION_ICON} />
+            <Text style={[styles.section, { color: colors.text }]}>{ko.write.moodQuestion}</Text>
+          </View>
           <EmotionPicker value={emotion} onChange={change(setEmotion)} />
 
           <PhotoSlots
@@ -374,12 +385,25 @@ export default function WriteEntry() {
               accessibilityLabel={prompt}
               style={[styles.input, { color: colors.text }]}
             />
-            <Text style={[styles.counter, { color: tooShort ? colors.danger : colors.textSub }]}>
-              {fill(ko.write.counter, { N: bodyCount, MAX: ENTRY_MAX_CHARS })}
-            </Text>
-            {tooShort && <Text style={[styles.counter, { color: colors.danger }]}>{errorCopy.too_short}</Text>}
+            <View style={styles.paperFoot}>
+              {draftSaved && (
+                <View style={styles.saved} accessibilityLiveRegion="polite">
+                  <Icon name="check" size={CHIP_ICON} color={colors.primaryText} />
+                  <Text style={[styles.savedText, { color: colors.textSub }]}>{ko.write.draftSaved}</Text>
+                </View>
+              )}
+              <Text style={[styles.counter, { color: tooShort ? colors.danger : colors.textSub }]}>
+                {fill(ko.write.counter, { N: bodyCount, MAX: ENTRY_MAX_CHARS })}
+              </Text>
+            </View>
           </View>
         </ScrollView>
+
+        {/* 하단 저장(키보드가 올라오면 키보드 위) */}
+        <View style={styles.bottom}>
+          {saveHint && <Text style={[styles.hint, { color: colors.textSub }]}>{saveHint}</Text>}
+          <Button label={ko.write.save} onPress={() => void save()} disabled={!canSave} loading={!!progress} />
+        </View>
       </KeyboardAvoidingView>
 
       <DateSheet
@@ -421,18 +445,31 @@ export default function WriteEntry() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, gap: spacing.sm },
-  barBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-  dateChip: { flex: 1, minHeight: MIN_TOUCH - spacing.sm, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
+  dateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: MIN_TOUCH,
+    borderRadius: radius.full,
+    borderWidth: stroke.thin,
+    paddingHorizontal: spacing.lg,
+  },
+  dateText: { fontSize: fontSize.body },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  paperFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.md },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  savedText: { fontSize: fontSize.caption },
+  bottom: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.sm },
+  hint: { textAlign: 'center', fontSize: fontSize.sub },
   lateNotice: { textAlign: 'center', fontSize: fontSize.caption, fontWeight: '700' },
-  content: { padding: spacing.xl, gap: spacing.xl },
+  content: { padding: spacing.xl, gap: spacing.lg },
   section: { fontSize: fontSize.body + 1, fontWeight: '800' },
   paper: { borderRadius: radius.card, borderWidth: 1, padding: spacing.lg, gap: spacing.sm, minHeight: 240 },
   promptRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   prompt: { flex: 1, fontSize: fontSize.caption, fontWeight: '600' },
   refresh: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minHeight: 160, fontSize: fontSize.body + 1, lineHeight: 26 },
-  counter: { alignSelf: 'flex-end', fontSize: fontSize.caption },
+  counter: { fontSize: fontSize.caption },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   overlayBox: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.xl, borderRadius: radius.card },
 });

@@ -11,15 +11,16 @@ import { useToast } from '@/components/Toast';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ReactionIcon } from '@/components/art';
 import { REACTIONS, type Reaction } from '@/constants/reactions';
-
-const ICON = 26;
 import { errorCopy, fill, ko, reactionLabels } from '@/copy/ko';
 import type { MemberPreview } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
+import { nextReaction } from './reactionRule';
 import { setReaction, useInvalidateReactions, useReactions } from './reactions';
+
+const ICON = 26;
 
 type Props = { entryId: string; myId: string | null; members: MemberPreview[] };
 
@@ -37,7 +38,7 @@ export function ReactionBar({ entryId, myId, members }: Props) {
     setBusy(true);
     void Haptics.selectionAsync().catch(() => undefined);
     try {
-      await setReaction(entryId, mine === r ? null : r);
+      await setReaction(entryId, nextReaction(mine, r));
       await invalidate(entryId);
     } catch (e) {
       toast(errorCopy[e instanceof AppError ? e.code : 'network']);

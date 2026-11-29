@@ -13,7 +13,8 @@ import {
   promptIndexFor,
   todayIn,
   writableRange,
-} from './index';
+  sameDateAgo,
+} from '.';
 
 describe('todayIn — T13 서울/LA 현지 날짜', () => {
   const instant = new Date('2026-11-25T01:00:00Z');
@@ -91,5 +92,18 @@ describe('longestStreak — C3', () => {
     expect(longestStreak([])).toBe(0);
     expect(longestStreak(['2026-11-03', '2026-11-01', '2026-11-02', '2026-11-05'])).toBe(3);
     expect(longestStreak(['2026-12-31', '2027-01-01', '2027-01-01'])).toBe(2);
+  });
+});
+
+describe('sameDateAgo — T29 지난 오늘', () => {
+  it('1년 전·1개월 전 같은 날짜', () => {
+    expect(sameDateAgo('2026-11-29', 'year', 1)).toBe('2025-11-29');
+    expect(sameDateAgo('2026-11-29', 'month', 1)).toBe('2026-10-29');
+    expect(sameDateAgo('2026-01-15', 'month', 1)).toBe('2025-12-15');
+  });
+  it('그 달에 없는 날짜는 건너뜀(말일로 당기지 않음)', () => {
+    expect(sameDateAgo('2026-03-31', 'month', 1)).toBeNull(); // 2월 31일
+    expect(sameDateAgo('2028-02-29', 'year', 1)).toBeNull(); // 2027-02-29
+    expect(sameDateAgo('2026-03-31', 'year', 1)).toBe('2025-03-31');
   });
 });

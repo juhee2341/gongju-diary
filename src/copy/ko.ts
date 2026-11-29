@@ -193,6 +193,26 @@ export const ko = {
     unpin: '고정 해제',
     openSettings: '일기장 설정',
     profileButton: '내 설정',
+    // [B1] 오늘 카드
+    todayQuestion: '오늘의 질문',
+    moreEmotions: '더보기',
+    quickEmotionHint: '이 감정으로 오늘 일기 쓰기',
+    weekLabel: '이번 주',
+    weekCount: '{N}일 기록',
+    weekDayWritten: '{요일} {감정}',
+    weekDayToday: '{요일} 오늘',
+    weekDayEmpty: '{요일}',
+    allDone: '오늘 일기를 다 썼어요',
+    viewToday: '보기',
+    // [B1] 어디에 쓸까요?
+    pickTitle: '어디에 쓸까요?',
+    pickSolo: '나만 보는 일기',
+    pickShared: '{N}명이 먼저 썼어요',
+    pickSharedNone: '아직 아무도 안 썼어요',
+    // [B1] 지난 오늘
+    memoryYear: '1년 전 오늘',
+    memoryMonth: '한 달 전 오늘',
+    memoryPrivate: '나만 보여요',
   },
   join: {
     // [B3]
@@ -200,6 +220,8 @@ export const ko = {
     guide: '친구에게 받은 6자리 코드를 입력해 주세요',
     codeLabel: '초대 코드',
     find: '찾기',
+    paste: '붙여넣기',
+    pasteEmpty: '붙여넣을 코드가 없어요',
     owner: '주인 {닉네임}님',
     members: '멤버 {N}/{MAX}',
     send: '참여 요청 보내기',
@@ -304,6 +326,11 @@ export const ko = {
     yearEmpty: '올해 첫 일기를 기다리고 있어요',
     monthTitle: '{M}월',
     timesCount: '{N}번',
+    // [C1] 오늘 현황 카드
+    todayStatus: '오늘 {N}명이 썼어요',
+    todayStatusHint: '내 일기를 쓰면 바로 열려요',
+    // [C2]
+    monthDays: '{N}일 기록',
   },
   day: {
     // [C4]
@@ -317,6 +344,10 @@ export const ko = {
     locked: '내 일기 쓰면 열려요',
     lockedSheet: '이날 일기를 쓰면 바로 볼 수 있어요',
     opened: '오늘 일기가 열렸어요',
+    // [C4] 카드에서 바로 반응
+    react: '반응',
+    reactOpen: '반응 고르기',
+    reactClose: '반응 닫기',
   },
   write: {
     // [D1]
@@ -352,6 +383,10 @@ export const ko = {
     copied: '글을 복사했어요',
     deletedWriteNew: '새로 쓸까요?',
     writeNew: '새로 쓰기',
+    needEmotion: '감정을 골라 주세요',
+    needMore: '5자 이상 써 주세요',
+    draftSaved: '임시저장했어요',
+    photoCount: '{N}/{MAX}',
   },
   entry: {
     // [D2]

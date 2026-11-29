@@ -19,6 +19,9 @@ const LOCK_ICON = 20;
 import { CARD_AVATAR_SIZE, DAY_AVATAR_SIZE, DAY_CARD_LINES, MIN_TOUCH, UNLOCK_DURATION_MS, UNLOCK_STAGGER_MS } from '@/constants/policy';
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import { indexMeta, useEntriesByIds, useEntriesMeta } from '@/features/archive/api';
+import { CardReactions } from '@/features/entry/CardReactions';
+import { useMyReactions } from '@/features/entry/reactions';
+import type { Reaction } from '@/constants/reactions';
 import { PeriodBar } from '@/features/archive/PeriodBar';
 import { useDiary, type MemberPreview } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
@@ -45,6 +48,9 @@ export default function DayView() {
   const { find } = indexMeta(meta.data);
   const openIds = (meta.data ?? []).filter((r) => r.viewable && r.entry_id).map((r) => r.entry_id!);
   const entries = useEntriesByIds(openIds);
+  const myReactions = useMyReactions(openIds, myId);
+  /** 리액션 선택줄은 한 번에 한 카드만 */
+  const [reactFor, setReactFor] = useState<string | null>(null);
 
   // 저장 직후: 남의 열린 카드가 차례로 열리는 애니메이션 + 토스트 + 진동(T2). 혼자 쓰기는 없음
   const animate = !!justSaved && !!diary?.is_shared;
@@ -97,7 +103,19 @@ export default function DayView() {
           const e = entries.data?.find((x) => x.id === r.entry_id);
           return r.viewable && r.entry_id ? (
             <UnlockIn key={m.user_id} index={i} active={animate && m.user_id !== myId}>
-              <OpenCard member={m} entry={e} metaEmotion={r.emotion} reactions={r.reaction_count ?? 0} comments={r.comment_count ?? 0} onPress={() => router.push({ pathname: '/home/entry/[id]', params: { id: r.entry_id! } })} />
+              <OpenCard
+                member={m}
+                entryId={r.entry_id}
+                entry={e}
+                metaEmotion={r.emotion}
+                reactions={r.reaction_count ?? 0}
+                comments={r.comment_count ?? 0}
+                myReaction={myReactions.data?.get(r.entry_id) ?? null}
+                reactOpen={reactFor === r.entry_id}
+                onToggleReact={() => setReactFor((cur) => (cur === r.entry_id ? null : r.entry_id))}
+                onReacted={() => setReactFor(null)}
+                onPress={() => router.push({ pathname: '/home/entry/[id]', params: { id: r.entry_id! } })}
+              />
             </UnlockIn>
           ) : (
             <LockedCard key={m.user_id} member={m} onPress={() => setLockedFor(m)} />
@@ -160,7 +178,21 @@ function CardHeader({ member, right }: { member: MemberPreview; right?: React.Re
   );
 }
 
-function OpenCard({ member, entry, metaEmotion, reactions, comments, onPress }: { member: MemberPreview; entry: Entry | undefined; metaEmotion: Entry['emotion'] | null; reactions: number; comments: number; onPress: () => void }) {
+type OpenCardProps = {
+  member: MemberPreview;
+  entryId: string;
+  entry: Entry | undefined;
+  metaEmotion: Entry['emotion'] | null;
+  reactions: number;
+  comments: number;
+  myReaction: Reaction | null;
+  reactOpen: boolean;
+  onToggleReact: () => void;
+  onReacted: () => void;
+  onPress: () => void;
+};
+
+function OpenCard({ member, entryId, entry, metaEmotion, reactions, comments, myReaction, reactOpen, onToggleReact, onReacted, onPress }: OpenCardProps) {
   const { colors } = useTheme();
   const thumbs = usePhotoUrls(entry?.photo_paths ?? [], true);
   const emotion = entry?.emotion ?? metaEmotion;
@@ -195,13 +227,15 @@ function OpenCard({ member, entry, metaEmotion, reactions, comments, onPress }: 
           {entry.content}
         </Text>
       ) : null}
-      {(reactions > 0 || comments > 0) && (
-        <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>
-          {reactions > 0 ? fill(ko.entry.reactionTotal, { N: reactions }) : ''}
-          {reactions > 0 && comments > 0 ? '  ·  ' : ''}
-          {comments > 0 ? fill(ko.entry.comments, { N: comments }) : ''}
-        </Text>
-      )}
+      <CardReactions
+        entryId={entryId}
+        count={reactions}
+        comments={comments}
+        mine={myReaction}
+        open={reactOpen}
+        onToggle={onToggleReact}
+        onDone={onReacted}
+      />
     </Pressable>
   );
 }

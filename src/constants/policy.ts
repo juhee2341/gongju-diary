@@ -2,6 +2,7 @@
  * 정책 상수 — docs/spec.md '정책 상수' 표를 그대로 옮긴다.
  * 숫자는 이 파일에서만 정의하고, 화면·로직은 여기서 가져다 쓴다.
  */
+import type { Emotion } from '@/constants/emotions';
 
 /** [B3, E2] 일기장 최대 인원(주인 포함) */
 export const MAX_MEMBERS = 10;
@@ -206,3 +207,27 @@ export const YEAR_DOT_SIZE = 6;
 /** [C4] 저장 직후 카드가 하나씩 열리는 간격·길이(ms) */
 export const UNLOCK_STAGGER_MS = 180;
 export const UNLOCK_DURATION_MS = 420;
+
+/** [B1] 오늘 카드의 빠른 감정 5개(spec.md HOME_QUICK_EMOTIONS) */
+export const HOME_QUICK_EMOTIONS = ['happy', 'excited', 'calm', 'tired', 'sad'] as const satisfies readonly Emotion[];
+
+/** [B1] 지난 오늘 카드: 1년 전 같은 날짜 우선, 없으면 1개월 전(spec.md MEMORY_OFFSETS) */
+export const MEMORY_OFFSETS = [
+  { unit: 'year', n: 1 },
+  { unit: 'month', n: 1 },
+] as const;
+export type MemoryOffset = (typeof MEMORY_OFFSETS)[number];
+
+/** [B1] 오늘 카드 감정 아이콘·이번 주 점 크기 */
+export const TODAY_CARD_EMOTION_SIZE = 40;
+export const WEEK_DOT_ICON_SIZE = 22;
+
+/** [B1] 지난 오늘 카드 본문 줄 수·사진 썸네일 크기 */
+export const MEMORY_CARD_LINES = 2;
+export const MEMORY_THUMB_SIZE = 64;
+
+/** [D1] 감정 고르기 열 수(5열 × 2줄) */
+export const WRITE_EMOTION_COLUMNS = 5;
+
+/** [D1] 사진 칸 크기(dp) */
+export const PHOTO_SLOT_SIZE = 88;

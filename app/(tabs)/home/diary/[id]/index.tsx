@@ -12,6 +12,7 @@ import { CARD_AVATAR_SIZE, HOME_AVATAR_PREVIEW, MIN_TOUCH } from '@/constants/po
 import { fill, ko } from '@/copy/ko';
 import { MonthView } from '@/features/archive/MonthView';
 import { PeriodBar } from '@/features/archive/PeriodBar';
+import { TodayStatusCard } from '@/features/archive/TodayStatusCard';
 import { WeekView } from '@/features/archive/WeekView';
 import { YearView } from '@/features/archive/YearView';
 import { useDiary } from '@/features/diary/api';
@@ -126,6 +127,12 @@ export default function DiaryMain() {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === 'week' && (
           <>
+            <TodayStatusCard
+              diary={diary}
+              today={today}
+              myId={myId}
+              onPress={() => router.push({ pathname: '/entry/write', params: { diaryId: id } })}
+            />
             <PeriodBar
               label={formatWeekRange(week)}
               onPrev={() => setWeek(addDays(week, -7))}

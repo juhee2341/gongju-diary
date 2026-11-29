@@ -5,6 +5,7 @@
  * TODO(8단계 #7) 처음이면 알림 권한 요청
  * TODO(11단계 #10) 첫 실행 딥링크: A1~A4를 마친 뒤 B3로 이어서 열기
  */
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
@@ -16,7 +17,7 @@ import { INVITE_CODE, MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
 import { cancelRequest, findDiaryByCode, requestJoin, useInvalidateSharing, type DiaryPreview } from '@/features/sharing/api';
-import { normalizeCode } from '@/features/sharing/code';
+import { extractCode, normalizeCode } from '@/features/sharing/code';
 import { useOnline } from '@/hooks/useOnline';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -61,6 +62,15 @@ export default function JoinDiary() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** 클립보드에서 초대 코드 6자리를 뽑아 채운다. 없으면 토스트 */
+  const paste = async () => {
+    const text = await Clipboard.getStringAsync().catch(() => '');
+    const found = extractCode(text);
+    if (!found) return toast(ko.join.pasteEmpty);
+    setCode(found);
+    setPreview(null);
   };
 
   // 딥링크로 6자리가 들어오면 바로 찾기
@@ -157,14 +167,24 @@ export default function JoinDiary() {
           {errorText && <Text style={[styles.error, { color: colors.danger }]}>{errorText}</Text>}
 
           {!found && (
-            <Button
-              label={ko.join.find}
-              onPress={() => void find()}
-              disabled={code.length !== INVITE_CODE.length || lockedLeft > 0}
-              loading={busy}
-              blocked={!online}
-              onBlockedPress={() => toast(ko.common.offline)}
-            />
+            <View style={styles.actions}>
+              <Button
+                label={ko.join.paste}
+                variant="soft"
+                style={styles.flex}
+                onPress={() => void paste()}
+                disabled={lockedLeft > 0 || busy}
+              />
+              <Button
+                label={ko.join.find}
+                style={styles.flex}
+                onPress={() => void find()}
+                disabled={code.length !== INVITE_CODE.length || lockedLeft > 0}
+                loading={busy}
+                blocked={!online}
+                onBlockedPress={() => toast(ko.common.offline)}
+              />
+            </View>
           )}
 
           {found && (
@@ -216,6 +236,8 @@ export default function JoinDiary() {
 const CELL = MIN_TOUCH + spacing.sm;
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: spacing.md },
+  flex: { flex: 1 },
   root: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
   barBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
