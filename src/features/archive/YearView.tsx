@@ -2,8 +2,9 @@
  * [C3] 연간 보기: 요약(편수·가장 많았던 감정·최장 연속) + 미니 달력 12개(3열×4행), 내가 쓴 날만 감정 색 점
  * 최장 연속은 이 일기장에서 내가 쓴 날짜 전체 기준(늦은 일기 포함)
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { EMOTION_ICONS, EMOTIONS, type Emotion } from '@/constants/emotions';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { EMOTIONS, type Emotion } from '@/constants/emotions';
 import { YEAR_DOT_SIZE } from '@/constants/policy';
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import type { MyDiary } from '@/features/diary/api';
@@ -32,7 +33,7 @@ export function YearView({ diary, today, year, weekStart, myId, onOpenMonth }: P
           ? ko.diaryMain.yearEmpty
           : fill(ko.diaryMain.yearSummary, {
               N: mine.length,
-              감정: `${EMOTION_ICONS[top]} ${emotionLabels[top]}`,
+              감정: emotionLabels[top],
               S: longestStreak(mine.map((r) => r.entry_date)),
             })}
       </Text>
@@ -57,7 +58,7 @@ export function YearView({ diary, today, year, weekStart, myId, onOpenMonth }: P
                         <View
                           style={[
                             styles.dot,
-                            { backgroundColor: e ? colors.emotion[e] : d ? colors.border : 'transparent', opacity: e ? 1 : 0.5 },
+                            { backgroundColor: e ? colors.emotion[e] : d ? colors.line : 'transparent', opacity: e ? 1 : 0.5 },
                           ]}
                         />
                       </View>

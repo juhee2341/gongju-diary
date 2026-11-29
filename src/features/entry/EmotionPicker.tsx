@@ -1,7 +1,11 @@
 /** [D1] 감정 10종 가로 스크롤(아이콘 + 라벨, 선택 시 primarySoft) — 선택 시 가벼운 진동 */
 import * as Haptics from 'expo-haptics';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { EMOTION_ICONS, EMOTIONS, type Emotion } from '@/constants/emotions';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
+import { EmotionIcon } from '@/components/art';
+import { EMOTIONS, type Emotion } from '@/constants/emotions';
+
+const ICON = 36;
 import { MIN_TOUCH } from '@/constants/policy';
 import { emotionLabels } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -25,10 +29,10 @@ export function EmotionPicker({ value, onChange }: { value: Emotion | null; onCh
             }}
             style={[
               styles.item,
-              { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.border },
+              { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.line },
             ]}
           >
-            <Text style={styles.icon}>{EMOTION_ICONS[e]}</Text>
+            <EmotionIcon emotion={e} size={ICON} />
             <Text style={[styles.label, { color: on ? colors.primary : colors.textSub }]}>{emotionLabels[e]}</Text>
           </Pressable>
         );
@@ -49,6 +53,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     gap: spacing.xs,
   },
-  icon: { fontSize: fontSize.title + 4 },
   label: { fontSize: fontSize.caption, fontWeight: '600' },
 });

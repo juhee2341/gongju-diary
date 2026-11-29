@@ -1,5 +1,11 @@
+import { Gaegu_700Bold } from '@expo-google-fonts/gaegu';
+import { GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum';
+import { Jua_400Regular } from '@expo-google-fonts/jua';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -28,7 +34,18 @@ function RootStack() {
   );
 }
 
+// 글꼴(docs/design.md '글꼴')을 다 불러올 때까지 네이티브 스플래시를 유지한다
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ Jua_400Regular, GowunDodum_400Regular, Gaegu_700Bold });
+  const ready = fontsLoaded || !!fontError;
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

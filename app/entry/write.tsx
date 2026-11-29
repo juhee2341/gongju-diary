@@ -7,19 +7,8 @@ import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetRow } from '@/components/SheetRow';
@@ -54,6 +43,7 @@ import { processEntryPhoto } from '@/lib/image';
 import { AppError } from '@/lib/supabase';
 import { clampGraphemes, graphemeLength, normalizeBody } from '@/lib/text';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 type Photo = PhotoItem & { key: string };
@@ -307,7 +297,7 @@ export default function WriteEntry() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={ko.common.close} onPress={close} style={styles.barBtn}>
-          <Text style={{ fontSize: fontSize.title, color: colors.text }}>✕</Text>
+          <Icon name="close" />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -359,7 +349,7 @@ export default function WriteEntry() {
             }}
           />
 
-          <View style={[styles.paper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.paper, { backgroundColor: colors.surface, borderColor: colors.line }]}>
             <View style={styles.promptRow}>
               {/* 비어 있을 땐 질문이 입력창 안내 문구로 보이므로, 쓰기 시작한 뒤에만 위에 남긴다 */}
               <Text style={[styles.prompt, { color: colors.textSub }]} numberOfLines={2}>
@@ -371,7 +361,7 @@ export default function WriteEntry() {
                 onPress={() => setPromptRefresh((n) => n + 1)}
                 style={styles.refresh}
               >
-                <Text style={{ fontSize: fontSize.title }}>🔄</Text>
+                <Icon name="refresh" color={colors.textSub} />
               </Pressable>
             </View>
             <TextInput

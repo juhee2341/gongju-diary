@@ -1,5 +1,6 @@
 /** [C1~C4] 기간 선택 바: "11.17 ~ 11.23" + 좌우 화살표 + "오늘" */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -27,7 +28,7 @@ export function PeriodBar({ label, onPrev, onNext, prevDisabled, nextDisabled, o
       onPress={onPress}
       style={styles.arrow}
     >
-      <Text style={{ fontSize: fontSize.title, color: disabled ? colors.border : colors.text }}>{text}</Text>
+      <Text style={{ fontSize: fontSize.title, color: disabled ? colors.line : colors.text }}>{text}</Text>
     </Pressable>
   );
   return (

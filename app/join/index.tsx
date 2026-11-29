@@ -7,7 +7,8 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
@@ -19,6 +20,8 @@ import { normalizeCode } from '@/features/sharing/code';
 import { useOnline } from '@/hooks/useOnline';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
+import { AVATAR_EMOJI_DEFAULT } from '@/constants/avatars';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 export default function JoinDiary() {
@@ -108,7 +111,7 @@ export default function JoinDiary() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={ko.common.close} onPress={() => router.back()} style={styles.barBtn}>
-          <Text style={{ fontSize: fontSize.title, color: colors.text }}>✕</Text>
+          <Icon name="close" />
         </Pressable>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
           {ko.join.title}
@@ -127,7 +130,7 @@ export default function JoinDiary() {
                 style={[
                   styles.cell,
                   {
-                    borderColor: errorText ? colors.danger : i === code.length ? colors.primary : colors.border,
+                    borderColor: errorText ? colors.danger : i === code.length ? colors.primary : colors.line,
                     backgroundColor: colors.surface,
                   },
                 ]}
@@ -165,7 +168,7 @@ export default function JoinDiary() {
           )}
 
           {found && (
-            <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.line }]}>
               <View style={[styles.cover, { backgroundColor: colors.cover[preview.cover_color ?? 'cover_1'] }]} />
               <View style={styles.previewBody}>
                 <Text style={[styles.diaryName, { color: colors.text }]}>{preview.name}</Text>
@@ -176,7 +179,7 @@ export default function JoinDiary() {
                       user_id: '',
                       nickname: preview.owner_nickname ?? '',
                       avatar_type: preview.owner_avatar_type ?? 'emoji',
-                      avatar_emoji: preview.owner_avatar_emoji ?? '👑',
+                      avatar_emoji: preview.owner_avatar_emoji ?? AVATAR_EMOJI_DEFAULT,
                       avatar_path: preview.owner_avatar_path ?? null,
                       role: 'owner',
                       joined_date: '',

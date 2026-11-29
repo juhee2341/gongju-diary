@@ -1,6 +1,7 @@
 /** [B4] 참여 대기: 내가 보낸 요청(대기 중 + 7일 안의 거절·만료) */
 import { router, Stack } from 'expo-router';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
 import { MIN_TOUCH } from '@/constants/policy';
@@ -49,7 +50,7 @@ export default function MyRequests() {
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.primary} />}
         ListEmptyComponent={q.isLoading ? undefined : <Text style={[styles.empty, { color: colors.textSub }]}>{ko.requests.empty}</Text>}
         renderItem={({ item }) => (
-          <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.line }]}>
             <View style={[styles.dot, { backgroundColor: colors.cover[item.cover_color] }]} />
             <View style={styles.body}>
               <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>

@@ -35,7 +35,7 @@ daily-log에서 잘 된 것은 그대로 가져왔다. **가입 없이 익명으
 
 ---
 
-- 기획: [docs/spec.md](docs/spec.md), 화면: [docs/screens.md](docs/screens.md)
+- 기획: [docs/spec.md](docs/spec.md), 화면: [docs/screens.md](docs/screens.md), 디자인: [docs/design.md](docs/design.md) · 시안 [design/screens](design/screens)
 - 기술 검증 진행 상황: [docs/tech-validation.md](docs/tech-validation.md)
 - 작업 규칙: [CLAUDE.md](CLAUDE.md)
 
@@ -111,4 +111,6 @@ supabase/            migrations/, tests/, config.jsonc
 - [x] 6단계 공개 규칙 — `entry_viewable`/`can_view_entry`(열람 규칙 1~4)를 entries·Storage RLS에 적용, 기간을 늘릴 때 이전 자동 공개 날짜 열림 기록(T7), C4 열림 애니메이션, D2 잠긴 일기 직접 진입 시 C4로·같은 날 아바타 줄
   - 규칙 5(차단)는 10단계(#9)
 - [x] 7단계 반응 — D2 리액션 6종(1인 1개·교체·취소, 길게 눌러 누른 사람), 댓글(100자, 20개씩, 5초 제한, 작성자·일기 작성자 삭제), C4 카드 반응·댓글 수
+- [x] 디자인 반영(#19) — 확정 토큰(라이트·다크), Jua·Gowun Dodum·Gaegu 글꼴, SVG 아이콘(감정·리액션·아바타·UI) 교체, 버튼·카드·칩·레이스·상단 바·하단 탭·시트·토스트, A1 줄무늬 스플래시, 앱 아이콘, 하단 탭 표시 규칙
+  - 화면별 시안 맞춤과 기획 변경분(T27~T31)은 후속 이슈, 남은 목록은 [docs/design.md '아직 시안대로 맞추지 않은 것'](docs/design.md)
 - [ ] 8~11단계

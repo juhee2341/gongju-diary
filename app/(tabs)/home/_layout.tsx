@@ -1,5 +1,6 @@
-/** 홈 탭 스택: B1 → C1~C4, D2, E1·E2 (screens.md 공통 규칙 내비게이션) */
+/** 홈 탭 스택: B1 → C1~C4, D2, E1·E2 (screens.md 공통 규칙 내비게이션). 헤더는 디자인 상단 바 */
 import { Stack } from 'expo-router';
+import { StackHeader } from '@/components/TopBar';
 import { ko } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -8,10 +9,7 @@ export default function HomeStack() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        headerShadowVisible: false,
-        headerBackTitle: ko.common.back,
+        header: (props) => <StackHeader {...props} />,
         contentStyle: { backgroundColor: colors.background },
       }}
     >

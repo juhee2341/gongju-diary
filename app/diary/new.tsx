@@ -4,7 +4,8 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
@@ -25,6 +26,7 @@ import { useOnline } from '@/hooks/useOnline';
 import { AppError, rpc } from '@/lib/supabase';
 import { graphemeLength, normalizeSingleLine } from '@/lib/text';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
 import { fontSize, spacing } from '@/theme/tokens';
 
 export default function NewDiary() {
@@ -69,7 +71,7 @@ export default function NewDiary() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={ko.common.close} onPress={() => router.back()} style={styles.close}>
-          <Text style={{ fontSize: fontSize.title, color: colors.text }}>✕</Text>
+          <Icon name="close" />
         </Pressable>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
           {ko.create.title}

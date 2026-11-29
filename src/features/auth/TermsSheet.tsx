@@ -4,14 +4,18 @@
  * 필수 항목을 모두 체크하면 "동의하고 시작" 활성
  */
 import { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { PRIVACY_URL, TERMS_URL } from '@/constants/app';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
+
+const CHECK_ICON = 16;
 
 type Key = 'age' | 'service' | 'privacy';
 const ITEMS: Array<{ key: Key; label: string; url?: string; fallback?: string }> = [
@@ -56,7 +60,7 @@ export function TermsSheet({ visible, title = ko.terms.title, submitting, onSubm
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
 
         <CheckRow label={ko.terms.agreeAll} checked={all} onPress={toggleAll} bold />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
         {ITEMS.map((item) => (
           <View key={item.key}>
@@ -109,10 +113,10 @@ function CheckRow({
         <View
           style={[
             styles.box,
-            { borderColor: checked ? colors.primary : colors.border, backgroundColor: checked ? colors.primary : 'transparent' },
+            { borderColor: checked ? colors.primary : colors.line, backgroundColor: checked ? colors.primary : 'transparent' },
           ]}
         >
-          {checked && <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>✓</Text>}
+          {checked && <Icon name="check" size={CHECK_ICON} color={colors.onPrimary} />}
         </View>
         <Text style={[styles.label, { color: colors.text, fontWeight: bold ? '700' : '400' }]}>{label}</Text>
       </Pressable>

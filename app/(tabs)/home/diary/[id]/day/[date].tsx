@@ -7,11 +7,15 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
-import { EMOTION_ICONS } from '@/constants/emotions';
+import { EmotionIcon, Icon } from '@/components/art';
+
+const EMO_ICON = 24;
+const LOCK_ICON = 20;
 import { CARD_AVATAR_SIZE, DAY_AVATAR_SIZE, DAY_CARD_LINES, MIN_TOUCH, UNLOCK_DURATION_MS, UNLOCK_STAGGER_MS } from '@/constants/policy';
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import { indexMeta, useEntriesByIds, useEntriesMeta } from '@/features/archive/api';
@@ -161,13 +165,13 @@ function OpenCard({ member, entry, metaEmotion, reactions, comments, onPress }: 
   const thumbs = usePhotoUrls(entry?.photo_paths ?? [], true);
   const emotion = entry?.emotion ?? metaEmotion;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <CardHeader
         member={member}
         right={
           emotion ? (
             <View style={styles.emoWrap}>
-              <Text style={styles.emo}>{EMOTION_ICONS[emotion]}</Text>
+              <EmotionIcon emotion={emotion} size={EMO_ICON} />
               <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{emotionLabels[emotion]}</Text>
             </View>
           ) : null
@@ -193,7 +197,7 @@ function OpenCard({ member, entry, metaEmotion, reactions, comments, onPress }: 
       ) : null}
       {(reactions > 0 || comments > 0) && (
         <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>
-          {reactions > 0 ? `💗 ${reactions}` : ''}
+          {reactions > 0 ? fill(ko.entry.reactionTotal, { N: reactions }) : ''}
           {reactions > 0 && comments > 0 ? '  ·  ' : ''}
           {comments > 0 ? fill(ko.entry.comments, { N: comments }) : ''}
         </Text>
@@ -210,9 +214,9 @@ function LockedCard({ member, onPress }: { member: MemberPreview; onPress: () =>
       accessibilityRole="button"
       accessibilityLabel={`${member.nickname}, ${ko.diaryMain.statusLocked}, ${ko.day.locked}`}
       onPress={onPress}
-      style={[styles.card, { backgroundColor: colors.locked, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.locked, borderColor: colors.line }]}
     >
-      <CardHeader member={member} right={<Text style={styles.lock}>🔒</Text>} />
+      <CardHeader member={member} right={<Icon name="lock" size={LOCK_ICON} color={colors.textSub} />} />
       <View style={[styles.paper, { backgroundColor: colors.surface }]} />
       <Text style={{ color: colors.textSub, textAlign: 'center', fontWeight: '700' }}>{ko.day.locked}</Text>
     </Pressable>
@@ -230,12 +234,10 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   nick: { flex: 1, fontSize: fontSize.body, fontWeight: '800' },
   emoWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  emo: { fontSize: fontSize.title },
   badges: { flexDirection: 'row', gap: spacing.sm },
   badge: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: spacing.sm, fontSize: fontSize.caption, fontWeight: '700' },
   thumbs: { flexDirection: 'row', gap: spacing.sm },
   thumb: { width: 72, height: 72, borderRadius: radius.chip },
-  lock: { fontSize: fontSize.title },
   paper: { height: 40, borderRadius: radius.chip, opacity: 0.5 },
   notYet: { marginTop: spacing.lg, gap: spacing.sm },
   notYetTitle: { fontSize: fontSize.caption, fontWeight: '700' },

@@ -4,8 +4,12 @@
  * 혼자 쓰기: 감정 아이콘 + 본문 첫 줄
  */
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { EMOTION_ICONS } from '@/constants/emotions';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { EmotionIcon, Icon } from '@/components/art';
+
+const STATUS_ICON = 18;
+const SOLO_ICON = 28;
 import { MIN_TOUCH, WEEK_AVATAR_SIZE, WEEK_MAX_AVATARS } from '@/constants/policy';
 import { emotionLabels, fill, ko } from '@/copy/ko';
 import type { MyDiary } from '@/features/diary/api';
@@ -49,7 +53,7 @@ export function WeekView({ diary, today, start, myId }: Props) {
               styles.row,
               {
                 backgroundColor: colors.surface,
-                borderColor: isToday ? colors.primary : colors.border,
+                borderColor: isToday ? colors.primary : colors.line,
                 borderWidth: isToday ? 2 : 1,
                 opacity: disabled ? 0.4 : 1,
               },
@@ -68,14 +72,14 @@ export function WeekView({ diary, today, start, myId }: Props) {
                   const status = disabled
                     ? null
                     : r?.viewable && r.emotion
-                      ? { icon: EMOTION_ICONS[r.emotion], label: emotionLabels[r.emotion] }
+                      ? { icon: <EmotionIcon emotion={r.emotion} size={STATUS_ICON} />, label: emotionLabels[r.emotion] }
                       : r
-                        ? { icon: '🔒', label: ko.diaryMain.statusLocked }
-                        : { icon: '◌', label: ko.diaryMain.statusNotWritten };
+                        ? { icon: <Icon name="lock" size={STATUS_ICON} color={colors.textSub} />, label: ko.diaryMain.statusLocked }
+                        : { icon: <View style={[styles.emptyDot, { borderColor: colors.line }]} />, label: ko.diaryMain.statusNotWritten };
                   return (
                     <View key={m.user_id} style={styles.cell} accessible accessibilityLabel={`${m.nickname}, ${status?.label ?? ''}`}>
                       <MemberAvatar member={m} size={WEEK_AVATAR_SIZE} />
-                      <Text style={[styles.status, { color: colors.textSub }]}>{status?.icon ?? ' '}</Text>
+                      <View style={styles.status}>{status?.icon}</View>
                     </View>
                   );
                 })}
@@ -84,9 +88,7 @@ export function WeekView({ diary, today, start, myId }: Props) {
             ) : (
               <View style={styles.solo}>
                 {myMeta?.emotion && (
-                  <Text style={styles.soloEmo} accessibilityLabel={emotionLabels[myMeta.emotion]}>
-                    {EMOTION_ICONS[myMeta.emotion]}
-                  </Text>
+                  <EmotionIcon emotion={myMeta.emotion} size={SOLO_ICON} label={emotionLabels[myMeta.emotion]} />
                 )}
                 <Text style={{ color: colors.text, flex: 1 }} numberOfLines={1}>
                   {mine.data?.find((e) => e.id === myMeta?.entry_id)?.content.split('\n')[0] ?? ''}
@@ -114,9 +116,9 @@ const styles = StyleSheet.create({
   dow: { fontSize: fontSize.caption },
   members: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   cell: { width: WEEK_AVATAR_SIZE + spacing.xs, alignItems: 'center' },
-  status: { fontSize: fontSize.caption, marginTop: 2 },
+  status: { marginTop: 2, height: STATUS_ICON, justifyContent: 'center' },
+  emptyDot: { width: STATUS_ICON - 6, height: STATUS_ICON - 6, borderRadius: STATUS_ICON, borderWidth: 1.5, borderStyle: 'dashed' },
   extra: { fontSize: fontSize.caption },
   solo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  soloEmo: { fontSize: fontSize.title },
   badge: { borderRadius: radius.chip, paddingHorizontal: spacing.sm, paddingVertical: 2 },
 });
