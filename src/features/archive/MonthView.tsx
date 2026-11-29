@@ -16,6 +16,7 @@ import type { MyDiary } from '@/features/diary/api';
 import { isAutoPublic, lastDayOfMonth, monthGrid, weekdayLabel, weekdayOrder, writableRange, type YearMonth } from '@/lib/date';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
+import { Chip } from '@/components/Chip';
 import { indexMeta, useEntriesMeta } from './api';
 
 type Props = { diary: MyDiary; today: string; ym: YearMonth; weekStart: 0 | 1; myId: string };
@@ -31,7 +32,9 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
     if (r.author_id === myId && r.emotion) counts.set(r.emotion, (counts.get(r.emotion) ?? 0) + 1);
   }
   const bars = EMOTIONS.filter((e) => counts.get(e)).sort((a, b) => counts.get(b)! - counts.get(a)!);
+  // 막대 길이는 가장 많은 감정 기준
   const max = Math.max(1, ...bars.map((e) => counts.get(e)!));
+  const myDays = new Set((meta.data ?? []).filter((r) => r.author_id === myId).map((r) => r.entry_date)).size;
 
   return (
     <View style={styles.wrap}>
@@ -86,7 +89,10 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
       ))}
 
       <View style={[styles.summary, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.summaryTitle, { color: colors.text }]}>{ko.diaryMain.monthEmotions}</Text>
+        <View style={styles.summaryHead}>
+          <Text style={[styles.summaryTitle, { color: colors.text }]}>{ko.diaryMain.monthEmotions}</Text>
+          {myDays > 0 && <Chip label={fill(ko.diaryMain.monthDays, { N: myDays })} variant="soft" />}
+        </View>
         {bars.length === 0 ? (
           <Text style={{ color: colors.textSub }}>{ko.diaryMain.monthQuiet}</Text>
         ) : (
@@ -114,6 +120,7 @@ const styles = StyleSheet.create({
   mark: { fontSize: fontSize.title, lineHeight: fontSize.title + 6 },
   count: { position: 'absolute', right: 2, top: 2, fontSize: 10, fontWeight: '700' },
   summary: { marginTop: spacing.lg, borderRadius: radius.card, padding: spacing.lg, gap: spacing.sm },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   summaryTitle: { fontSize: fontSize.body, fontWeight: '800' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   barTrack: { flex: 1, height: 12, borderRadius: 6, overflow: 'hidden' },

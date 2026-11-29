@@ -1,57 +1,74 @@
-/** [D1] 감정 10종 가로 스크롤(아이콘 + 라벨, 선택 시 primarySoft) — 선택 시 가벼운 진동 */
+/**
+ * [D1] 감정 10종 5열 × 2줄(아이콘 + 라벨, 선택 시 primarySoft 배경 + primary 테두리) — 선택 시 가벼운 진동.
+ * 큰 글꼴에서도 라벨이 잘리지 않게 줄 높이는 최소 높이만 둔다(docs/design.md)
+ */
 import * as Haptics from 'expo-haptics';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { Text } from '@/components/Text';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { EmotionIcon } from '@/components/art';
+import { Text } from '@/components/Text';
 import { EMOTIONS, type Emotion } from '@/constants/emotions';
-
-const ICON = 36;
-import { MIN_TOUCH } from '@/constants/policy';
+import { MIN_TOUCH, WRITE_EMOTION_COLUMNS } from '@/constants/policy';
 import { emotionLabels } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
-import { fontSize, radius, spacing } from '@/theme/tokens';
+import { fontSize, radius, spacing, stroke } from '@/theme/tokens';
+
+const ICON = 34;
 
 export function EmotionPicker({ value, onChange }: { value: Emotion | null; onChange: (e: Emotion) => void }) {
   const { colors } = useTheme();
+  const rows = Array.from({ length: Math.ceil(EMOTIONS.length / WRITE_EMOTION_COLUMNS) }, (_, r) =>
+    EMOTIONS.slice(r * WRITE_EMOTION_COLUMNS, (r + 1) * WRITE_EMOTION_COLUMNS),
+  );
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="radiogroup">
-      {EMOTIONS.map((e) => {
-        const on = value === e;
-        return (
-          <Pressable
-            key={e}
-            accessibilityRole="radio"
-            accessibilityLabel={emotionLabels[e]}
-            accessibilityState={{ checked: on }}
-            onPress={() => {
-              void Haptics.selectionAsync().catch(() => undefined);
-              onChange(e);
-            }}
-            style={[
-              styles.item,
-              { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.line },
-            ]}
-          >
-            <EmotionIcon emotion={e} size={ICON} />
-            <Text style={[styles.label, { color: on ? colors.primary : colors.textSub }]}>{emotionLabels[e]}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <View style={styles.grid} accessibilityRole="radiogroup">
+      {rows.map((row, r) => (
+        <View key={r} style={styles.row}>
+          {row.map((e) => {
+            const on = value === e;
+            return (
+              <Pressable
+                key={e}
+                accessibilityRole="radio"
+                accessibilityLabel={emotionLabels[e]}
+                accessibilityState={{ checked: on }}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => undefined);
+                  onChange(e);
+                }}
+                style={[
+                  styles.item,
+                  {
+                    backgroundColor: on ? colors.primarySoft : colors.surface,
+                    borderColor: on ? colors.primary : colors.surface,
+                  },
+                ]}
+              >
+                <EmotionIcon emotion={e} size={ICON} />
+                <Text style={[styles.label, { color: on ? colors.primaryText : colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {emotionLabels[e]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.sm, paddingVertical: spacing.xs },
+  grid: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
   item: {
-    minWidth: MIN_TOUCH + spacing.xl,
+    flex: 1,
     minHeight: MIN_TOUCH + spacing.xl,
     borderRadius: radius.card,
-    borderWidth: 1.5,
+    borderWidth: stroke.bold,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: 2,
+    gap: 2,
   },
-  label: { fontSize: fontSize.caption, fontWeight: '600' },
+  label: { fontSize: fontSize.caption },
 });

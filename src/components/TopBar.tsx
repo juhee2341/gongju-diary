@@ -67,9 +67,15 @@ export function IconButton({ icon, onPress, label, color }: { icon: IconName; on
 export function StackHeader({ navigation, options, back }: NativeStackHeaderProps) {
   const { colors } = useTheme();
   const right = options.headerRight?.({ tintColor: colors.text, canGoBack: !!back });
+  // headerTitle은 문자열 또는 함수(C1의 커버 점 + 이름처럼 직접 그리는 제목)
+  const { headerTitle } = options;
+  const title =
+    typeof headerTitle === 'function'
+      ? headerTitle({ children: options.title ?? '', tintColor: colors.text })
+      : (headerTitle ?? options.title);
   return (
     <TopBar
-      title={typeof options.headerTitle === 'string' ? options.headerTitle : options.title}
+      title={title}
       left={back ? { icon: 'back', onPress: navigation.goBack } : undefined}
       right={right}
     />

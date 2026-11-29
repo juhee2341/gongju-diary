@@ -149,6 +149,19 @@ export function formatYearMonth(ym: YearMonth): string {
   return dayjs.utc(`${ym}-01`, FMT).format('YYYY년 M월');
 }
 
+/**
+ * [B1] 지난 오늘: n년/n개월 전 "같은 날짜". 그 달에 그 날이 없으면(2월 31일 등) null — 말일로 당기지 않는다
+ */
+export function sameDateAgo(d: LocalDate, unit: 'year' | 'month', n: number): LocalDate | null {
+  const [y, m, day] = d.split('-').map(Number) as [number, number, number];
+  const months = y * 12 + (m - 1) - (unit === 'year' ? n * 12 : n);
+  const ty = Math.floor(months / 12);
+  const tm = (months % 12) + 1;
+  const ym = `${String(ty).padStart(4, '0')}-${String(tm).padStart(2, '0')}`;
+  const target = `${ym}-${String(day).padStart(2, '0')}`;
+  return target <= lastDayOfMonth(ym) ? target : null;
+}
+
 /** [C3] 최장 연속 기록: 날짜가 끊김 없이 이어진 가장 긴 구간의 길이 */
 export function longestStreak(dates: LocalDate[]): number {
   const sorted = [...new Set(dates)].sort();

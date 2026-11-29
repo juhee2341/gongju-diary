@@ -128,6 +128,10 @@ design.md 규격이 코드 어디에 있는지. 화면 작업 때 여기 있는 
 | 아바타 | `src/components/AvatarView.tsx` |
 | 줄무늬 배경·레이스 메달 | `Stripes.tsx`, `LaceMedal.tsx` |
 | 앱 아이콘·스플래시 | `app.json` (`assets/app-icon/*`, expo-splash-screen 배경 #F58FB0) |
+| [B1] 오늘 카드·어디에 쓸까요·지난 오늘 | `src/features/home/` (`TodayCard`, `PickDiarySheet`, `MemoryCard`, 계산은 `memory.ts`) |
+| [C1] 오늘 현황 카드 | `src/features/archive/TodayStatusCard.tsx` (판단은 `todayStatus.ts`) |
+| [C4] 카드에서 바로 반응 | `src/features/entry/CardReactions.tsx` (규칙은 `reactionRule.ts`) |
+| [D1] 감정 5×2·사진 칸 88 | `EmotionPicker.tsx`, `PhotoSlots.tsx` |
 
 ### 아직 시안대로 맞추지 않은 것
 
@@ -136,4 +140,4 @@ design.md 규격이 코드 어디에 있는지. 화면 작업 때 여기 있는 
 - 부품: 스위치(52×30, 손잡이 하트), 세그먼트(3칸 알약), 리본 다이얼로그(지금은 시스템 Alert), 스켈레톤, 빈 상태 메달 그림
 - 화면 배치: 각 화면의 카드·버튼 배치를 시안 PNG와 비교해 조정(B1 카드 커버 그림, C4 잠긴 카드 흐린 줄, D1 편지지 줄 등)
 - 알림 아이콘(`assets/app-icon/notification.png`): 8단계에서 expo-notifications 설정 시 연결
-- 기능 변경(CHANGES.md): B1 오늘 카드·어디에 쓸까요·지난 오늘, B3 붙여넣기, C1 오늘 현황, C2 "N일 기록", C4 카드 반응, D1 배치 변경 — 검수 T27~T31
+- D1 편지지 줄(줄 간격 32 = 본문 lineHeight), 시안의 "다른 질문" 위치
