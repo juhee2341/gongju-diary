@@ -197,36 +197,39 @@ function OpenCard({ member, entryId, entry, metaEmotion, reactions, comments, my
   const thumbs = usePhotoUrls(entry?.photo_paths ?? [], true);
   const emotion = entry?.emotion ?? metaEmotion;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-      <CardHeader
-        member={member}
-        right={
-          emotion ? (
-            <View style={styles.emoWrap}>
-              <EmotionIcon emotion={emotion} size={EMO_ICON} />
-              <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{emotionLabels[emotion]}</Text>
-            </View>
-          ) : null
-        }
-      />
-      {(entry?.is_late || entry?.edited) && (
-        <View style={styles.badges}>
-          {entry.is_late && <Text style={[styles.badge, { color: colors.accent, borderColor: colors.accent }]}>{ko.entry.late}</Text>}
-          {entry.edited && <Text style={[styles.badge, { color: colors.textSub, borderColor: colors.textSub }]}>{ko.entry.edited}</Text>}
-        </View>
-      )}
-      {(thumbs.data?.length ?? 0) > 0 && (
-        <View style={styles.thumbs}>
-          {thumbs.data!.map((uri, i) =>
-            uri ? <Image key={i} source={{ uri }} style={[styles.thumb, { backgroundColor: colors.locked }]} contentFit="cover" cachePolicy="disk" /> : null,
-          )}
-        </View>
-      )}
-      {entry?.content ? (
-        <Text style={{ color: colors.text, lineHeight: 22 }} numberOfLines={DAY_CARD_LINES}>
-          {entry.content}
-        </Text>
-      ) : null}
+    // 카드 탭(→ D2) 영역과 반응 영역을 형제로 둔다. 안에 넣으면 웹에서 <button> 안에 <button>이 되고 클릭이 카드로 번진다
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.cardBody}>
+        <CardHeader
+          member={member}
+          right={
+            emotion ? (
+              <View style={styles.emoWrap}>
+                <EmotionIcon emotion={emotion} size={EMO_ICON} />
+                <Text style={{ color: colors.textSub, fontSize: fontSize.caption }}>{emotionLabels[emotion]}</Text>
+              </View>
+            ) : null
+          }
+        />
+        {(entry?.is_late || entry?.edited) && (
+          <View style={styles.badges}>
+            {entry.is_late && <Text style={[styles.badge, { color: colors.accent, borderColor: colors.accent }]}>{ko.entry.late}</Text>}
+            {entry.edited && <Text style={[styles.badge, { color: colors.textSub, borderColor: colors.textSub }]}>{ko.entry.edited}</Text>}
+          </View>
+        )}
+        {(thumbs.data?.length ?? 0) > 0 && (
+          <View style={styles.thumbs}>
+            {thumbs.data!.map((uri, i) =>
+              uri ? <Image key={i} source={{ uri }} style={[styles.thumb, { backgroundColor: colors.locked }]} contentFit="cover" cachePolicy="disk" /> : null,
+            )}
+          </View>
+        )}
+        {entry?.content ? (
+          <Text style={{ color: colors.text, lineHeight: 22 }} numberOfLines={DAY_CARD_LINES}>
+            {entry.content}
+          </Text>
+        ) : null}
+      </Pressable>
       <CardReactions
         entryId={entryId}
         count={reactions}
@@ -236,7 +239,7 @@ function OpenCard({ member, entryId, entry, metaEmotion, reactions, comments, my
         onToggle={onToggleReact}
         onDone={onReacted}
       />
-    </Pressable>
+    </View>
   );
 }
 
@@ -265,6 +268,7 @@ const styles = StyleSheet.create({
   bannerText: { fontSize: fontSize.body, fontWeight: '700' },
   hint: { textAlign: 'center', fontSize: fontSize.body, paddingVertical: spacing.md },
   card: { borderRadius: radius.card, borderWidth: 1, padding: spacing.lg, gap: spacing.md, minHeight: MIN_TOUCH * 2 },
+  cardBody: { gap: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   nick: { flex: 1, fontSize: fontSize.body, fontWeight: '800' },
   emoWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

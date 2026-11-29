@@ -52,8 +52,7 @@ export function CardReactions({ entryId, count, comments, mine, open, onToggle, 
   };
 
   return (
-    // 이 영역의 터치는 여기서 끝낸다(카드 탭과 겹치지 않게)
-    <View onStartShouldSetResponder={() => true} style={styles.wrap}>
+    <View style={styles.wrap}>
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
