@@ -282,8 +282,9 @@ describe('[C1~C4] diary_entries_meta — 4단계', () => {
     await db.exec(`insert into diary_members (diary_id, user_id, role, joined_date) values ('${diary}', '${B}', 'member', ${today} - 30)`);
     await as(
       B,
-      // A가 아직 쓰지 않은 날짜(어제) — 6단계 규칙에서도 잠김이어야 한다
-      `select save_entry('00000000-0000-4000-8000-0000000000b1'::uuid, '${diary}'::uuid, public.user_today('${B}') - 1, 'sad', 'B가 쓴 비밀 일기', '{}'::text[], public.user_today('${B}'))`,
+      // A가 아직 쓰지 않은 날짜(A 기준 어제) — 6단계 규칙에서도 잠김이어야 한다.
+      // B(LA)의 오늘로 계산하면 서울과 날짜가 다른 시간대(KST 0~17시)에 A가 쓴 날과 겹친다
+      `select save_entry('00000000-0000-4000-8000-0000000000b1'::uuid, '${diary}'::uuid, ${today} - 1, 'sad', 'B가 쓴 비밀 일기', '{}'::text[], public.user_today('${B}'))`,
     );
   });
 
@@ -475,6 +476,8 @@ describe('열람 규칙 — 6단계 (T1~T8, T13)', () => {
 
   it('T6 기간 7일 → 1일: 2일 전보다 오래된 일기 즉시 공개', async () => {
     await as(S, `select set_late_window('${diary}', 7::smallint)`);
+    // 서울·LA 날짜가 다른 시간대에는 T4의 L 일기(tL - 2)가 tS - 3과 같은 날이라 먼저 비운다(하루 1편 제약)
+    await db.exec(`delete from entries where diary_id='${diary}' and author_id='${L}' and entry_date = ${tS} - 3`);
     await db.exec(`insert into entries (id, diary_id, author_id, entry_date, emotion, content) values (${eid(9)}, '${diary}', '${L}', ${tS} - 3, 'calm', '사흘 전 일기')`);
     // 3→7로 늘릴 때 열림 기록이 생기는 건 4일 전까지라, 3일 전은 아직 잠김
     expect(await canSee(S, 9)).toBe(false);
