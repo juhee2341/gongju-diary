@@ -16,6 +16,7 @@ import { SheetRow } from '@/components/SheetRow';
 import { useToast } from '@/components/Toast';
 import { EMOTIONS, type Emotion } from '@/constants/emotions';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { TopBar } from '@/components/TopBar';
 import { DAILY_PROMPTS } from '@/constants/prompts';
 import { DRAFT_INTERVAL_MS, ENTRY_MAX_CHARS, ENTRY_MIN_CHARS, MAX_PHOTOS, MIN_TOUCH } from '@/constants/policy';
@@ -332,7 +333,9 @@ export default function WriteEntry() {
         right={<View />}
       />
       {isLate(date, today) && (
-        <Text style={[styles.lateNotice, { color: colors.accent }]}>{ko.write.lateNotice}</Text>
+        <View style={styles.lateNotice}>
+          <Chip label={ko.write.lateNotice} variant="accent" style={styles.centered} />
+        </View>
       )}
 
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -461,7 +464,8 @@ const styles = StyleSheet.create({
   savedText: { fontSize: fontSize.caption },
   bottom: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.sm },
   hint: { textAlign: 'center', fontSize: fontSize.sub },
-  lateNotice: { textAlign: 'center', fontSize: fontSize.caption, fontWeight: '700' },
+  lateNotice: { paddingTop: spacing.xs },
+  centered: { alignSelf: 'center' },
   content: { padding: spacing.xl, gap: spacing.lg },
   section: { fontSize: fontSize.body + 1, fontWeight: '800' },
   paper: { borderRadius: radius.card, borderWidth: 1, padding: spacing.lg, gap: spacing.sm, minHeight: 240 },

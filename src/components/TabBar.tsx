@@ -35,7 +35,9 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   return (
     <View>
-      <Lace direction="up" />
+      <View style={{ backgroundColor: colors.background }}>
+        <Lace direction="up" />
+      </View>
       <View style={[styles.bar, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing.xs }]}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;

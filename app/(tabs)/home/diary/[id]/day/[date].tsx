@@ -17,7 +17,7 @@ import { EmotionIcon, Icon } from '@/components/art';
 const EMO_ICON = 24;
 const LOCK_ICON = 20;
 import { CARD_AVATAR_SIZE, DAY_AVATAR_SIZE, DAY_CARD_LINES, MIN_TOUCH, UNLOCK_DURATION_MS, UNLOCK_STAGGER_MS } from '@/constants/policy';
-import { emotionLabels, fill, ko } from '@/copy/ko';
+import { emotionLabels, ko } from '@/copy/ko';
 import { indexMeta, useEntriesByIds, useEntriesMeta } from '@/features/archive/api';
 import { CardReactions } from '@/features/entry/CardReactions';
 import { useMyReactions } from '@/features/entry/reactions';

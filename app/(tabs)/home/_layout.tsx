@@ -4,6 +4,12 @@ import { StackHeader } from '@/components/TopBar';
 import { ko } from '@/copy/ko';
 import { useTheme } from '@/theme/ThemeProvider';
 
+/**
+ * 딥링크·웹 새로고침으로 하위 화면(C1~C4, D2, E1·E2, B4)에 바로 들어와도 스택 맨 아래에 B1을 깔아
+ * 뒤로 가기로 홈에 돌아올 수 있게 한다(D2 등은 하단 탭이 숨겨져 있어 뒤로 가기가 유일한 길)
+ */
+export const unstable_settings = { anchor: 'index' };
+
 export default function HomeStack() {
   const { colors } = useTheme();
   return (

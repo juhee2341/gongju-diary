@@ -23,7 +23,7 @@ import { confirm } from '@/lib/confirm';
 import { deviceTimezone, formatListDate, todayIn } from '@/lib/date';
 import { AppError } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
-import { ReactionIcon } from '@/components/art';
+import { Icon, ReactionIcon } from '@/components/art';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
 export default function Members() {
@@ -149,7 +149,7 @@ export default function Members() {
                 disabled={busy === m.user_id}
                 style={styles.more}
               >
-                <Text style={{ fontSize: fontSize.title, color: colors.text }}>⋯</Text>
+                <Icon name="more" />
               </Pressable>
             )}
           </View>

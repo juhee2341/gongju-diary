@@ -43,7 +43,10 @@ export function TopBar({ title, left, right, inset = true }: Props) {
         </View>
         <View style={[styles.side, styles.right]}>{right}</View>
       </View>
-      <Lace />
+      {/* 물결 사이 빈 곳은 화면 배경색으로 채운다(스택 헤더 뒤 기본 배경이 비치지 않게) */}
+      <View style={{ backgroundColor: colors.background }}>
+        <Lace />
+      </View>
     </View>
   );
 }

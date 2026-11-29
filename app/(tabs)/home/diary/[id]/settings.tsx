@@ -204,11 +204,11 @@ export default function DiarySettings() {
         <SheetRow
           label={fill(ko.diarySettings.members, { N: diary.member_count, MAX: MAX_MEMBERS })}
           dot={isOwner && diary.pending_requests > 0}
-          value="›"
+          chevron
           onPress={() => router.push({ pathname: '/home/diary/[id]/members', params: { id } })}
         />
         {!diary.is_shared && isOwner && (
-          <SheetRow label={ko.diarySettings.convert} value="›" onPress={() => setConvertOpen(true)} />
+          <SheetRow label={ko.diarySettings.convert} chevron onPress={() => setConvertOpen(true)} />
         )}
         <SheetRow
           label={ko.diarySettings.notify}
