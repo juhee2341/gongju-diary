@@ -116,7 +116,7 @@ export default function EntryDetail() {
                 disabled={deleting}
                 style={styles.more}
               >
-                <Text style={{ fontSize: fontSize.title, color: colors.text }}>⋯</Text>
+                <Icon name="more" />
               </Pressable>
             ) : null,
         }}

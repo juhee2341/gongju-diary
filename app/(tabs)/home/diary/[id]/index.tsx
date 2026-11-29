@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
 import { CARD_AVATAR_SIZE, HOME_AVATAR_PREVIEW, MIN_TOUCH } from '@/constants/policy';
-import { fill, ko } from '@/copy/ko';
+import { ko } from '@/copy/ko';
 import { MonthView } from '@/features/archive/MonthView';
 import { PeriodBar } from '@/features/archive/PeriodBar';
 import { TodayStatusCard } from '@/features/archive/TodayStatusCard';

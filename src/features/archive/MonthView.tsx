@@ -53,15 +53,15 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
             const mine = find(d, myId);
             const n = byDate.get(d)?.length ?? 0;
             const isToday = d === today;
-            const mark = mine?.emotion
-              ? ''
-              : disabled
-                ? ''
+            // 내가 안 쓴 날: 작성 가능 = 점선 원, 자동 공개됨 = 흐린 점
+            const mark: 'open' | 'auto' | null =
+              mine?.emotion || disabled
+                ? null
                 : d >= range.from && d <= today
-                  ? '◌'
+                  ? 'open'
                   : isAutoPublic(d, today, diary.late_window_days)
-                    ? '·'
-                    : '';
+                    ? 'auto'
+                    : null;
             return (
               <Pressable
                 key={d}
@@ -76,12 +76,19 @@ export function MonthView({ diary, today, ym, weekStart, myId }: Props) {
                     {Number(d.slice(8))}
                   </Text>
                 </View>
-                {mine?.emotion ? (
-                  <EmotionIcon emotion={mine.emotion} size={MONTH_ICON} />
-                ) : (
-                  <Text style={[styles.mark, { color: colors.textSub }]}>{mark}</Text>
-                )}
-                {diary.is_shared && n > 0 && <Text style={[styles.count, { color: colors.textSub }]}>{n}</Text>}
+                {/* 작성한 멤버 수는 감정 칸의 우하단(칸 폭이 넓은 화면에서도 떨어지지 않게 감정 칸에 붙인다) */}
+                <View style={styles.markWrap}>
+                  {mine?.emotion ? (
+                    <EmotionIcon emotion={mine.emotion} size={MONTH_ICON} />
+                  ) : (
+                    mark === 'open' ? (
+                      <View style={[styles.openMark, { borderColor: colors.deco }]} />
+                    ) : mark === 'auto' ? (
+                      <View style={[styles.autoMark, { backgroundColor: colors.line }]} />
+                    ) : null
+                  )}
+                  {diary.is_shared && n > 0 && <Text style={[styles.count, { color: colors.textSub }]}>{n}</Text>}
+                </View>
               </Pressable>
             );
           })}
@@ -117,8 +124,10 @@ const styles = StyleSheet.create({
   head: { flex: 1, textAlign: 'center', fontSize: fontSize.caption, paddingVertical: spacing.xs },
   cell: { flex: 1, minHeight: 64, alignItems: 'center', paddingTop: spacing.xs },
   num: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  mark: { fontSize: fontSize.title, lineHeight: fontSize.title + 6 },
-  count: { position: 'absolute', right: 2, top: 2, fontSize: 10, fontWeight: '700' },
+  openMark: { width: MONTH_ICON - 4, height: MONTH_ICON - 4, borderRadius: MONTH_ICON, borderWidth: 1.5, borderStyle: 'dashed' },
+  autoMark: { width: 6, height: 6, borderRadius: 3 },
+  markWrap: { minWidth: MONTH_ICON, minHeight: MONTH_ICON, alignItems: 'center', justifyContent: 'center' },
+  count: { position: 'absolute', right: -spacing.sm, bottom: -2, fontSize: 10, fontWeight: '700' },
   summary: { marginTop: spacing.lg, borderRadius: radius.card, padding: spacing.lg, gap: spacing.sm },
   summaryHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   summaryTitle: { fontSize: fontSize.body, fontWeight: '800' },

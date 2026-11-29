@@ -1,5 +1,6 @@
 /** [C1~C4] 기간 선택 바: "11.17 ~ 11.23" + 좌우 화살표 + "오늘" */
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/art';
 import { Text } from '@/components/Text';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
@@ -19,7 +20,7 @@ type Props = {
 
 export function PeriodBar({ label, onPrev, onNext, prevDisabled, nextDisabled, onToday, prevLabel = ko.diaryMain.prev, nextLabel = ko.diaryMain.next }: Props) {
   const { colors } = useTheme();
-  const arrow = (text: string, a11y: string, onPress: () => void, disabled: boolean) => (
+  const arrow = (icon: 'back' | 'next', a11y: string, onPress: () => void, disabled: boolean) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y}
@@ -28,16 +29,16 @@ export function PeriodBar({ label, onPrev, onNext, prevDisabled, nextDisabled, o
       onPress={onPress}
       style={styles.arrow}
     >
-      <Text style={{ fontSize: fontSize.title, color: disabled ? colors.line : colors.text }}>{text}</Text>
+      <Icon name={icon} color={disabled ? colors.line : colors.text} />
     </Pressable>
   );
   return (
     <View style={styles.bar}>
-      {arrow('‹', prevLabel, onPrev, prevDisabled)}
+      {arrow('back', prevLabel, onPrev, prevDisabled)}
       <Text style={[styles.label, { color: colors.text }]} accessibilityRole="header">
         {label}
       </Text>
-      {arrow('›', nextLabel, onNext, nextDisabled)}
+      {arrow('next', nextLabel, onNext, nextDisabled)}
       <View style={styles.todaySlot}>
         {onToday && (
           <Pressable accessibilityRole="button" onPress={onToday} style={[styles.today, { borderColor: colors.primary }]}>

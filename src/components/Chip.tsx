@@ -1,5 +1,5 @@
 /** 칩: 높이 약 22, 12px. soft / accent / line / primary / locked — docs/design.md '부품' */
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
 import { Icon, type IconName } from '@/components/art';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -10,7 +10,7 @@ export type ChipVariant = 'soft' | 'accent' | 'line' | 'primary' | 'locked';
 const ICON = 12;
 const MIN_HEIGHT = 22;
 
-export function Chip({ label, variant = 'soft', icon }: { label: string; variant?: ChipVariant; icon?: IconName }) {
+export function Chip({ label, variant = 'soft', icon, style }: { label: string; variant?: ChipVariant; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   const look = {
     soft: { bg: colors.primarySoft, fg: colors.primaryText, border: colors.primarySoft },
@@ -21,7 +21,7 @@ export function Chip({ label, variant = 'soft', icon }: { label: string; variant
   }[variant];
   return (
     <View
-      style={{
+      style={[{
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
@@ -32,7 +32,7 @@ export function Chip({ label, variant = 'soft', icon }: { label: string; variant
         borderWidth: stroke.thin,
         backgroundColor: look.bg,
         borderColor: look.border,
-      }}
+      }, style]}
     >
       {icon && <Icon name={icon} size={ICON} color={look.fg} />}
       <Text style={{ fontSize: fontSize.caption, color: look.fg }}>{label}</Text>

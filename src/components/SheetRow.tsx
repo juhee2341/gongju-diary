@@ -1,6 +1,7 @@
 /** 바텀시트·설정 화면의 한 줄 버튼 */
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/art';
 import { Text } from '@/components/Text';
 import { MIN_TOUCH } from '@/constants/policy';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -13,9 +14,11 @@ type Props = {
   danger?: boolean;
   right?: ReactNode;
   dot?: boolean;
+  /** 다음 화면으로 가는 줄: 오른쪽 화살표 아이콘 */
+  chevron?: boolean;
 };
 
-export function SheetRow({ label, value, onPress, danger, right, dot }: Props) {
+export function SheetRow({ label, value, onPress, danger, right, dot, chevron }: Props) {
   const { colors } = useTheme();
   const content = (
     <>
@@ -25,6 +28,7 @@ export function SheetRow({ label, value, onPress, danger, right, dot }: Props) {
       </View>
       {value !== undefined && <Text style={[styles.value, { color: colors.textSub }]}>{value}</Text>}
       {right}
+      {chevron && <Icon name="next" size={CHEVRON} color={colors.textSub} />}
     </>
   );
   if (!onPress) return <View style={styles.row}>{content}</View>;
@@ -38,6 +42,8 @@ export function SheetRow({ label, value, onPress, danger, right, dot }: Props) {
     </Pressable>
   );
 }
+
+const CHEVRON = 20;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH + spacing.sm, gap: spacing.md },
