@@ -4,7 +4,7 @@ name: keepalive
 
 on:
   schedule:
-    - cron: '0 0 */3 * *' # 3일마다 (UTC 00:00)
+    - cron: '0 0 * * *' # 매일 (UTC 00:00). 3일 간격으로는 일시정지를 막지 못했다(docs/tech-validation.md 7번)
   workflow_dispatch:
 
 jobs:

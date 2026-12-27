@@ -45,12 +45,13 @@
 | PIN\_LEN | 숫자 4자리 | A2, G2 |
 | PIN\_FAIL\_LIMIT | 5회 실패마다 대기, 30초에서 시작해 2배씩, 최대 10분 | A2 |
 | LOCK\_DELAY | 즉시 / 1분 / 5분 (기본 즉시) | G2 |
+| LOCK\_EXTERNAL\_MAX | 5분(앱 안에서 연 시스템 화면을 다녀올 때 잠그지 않는 최대 시간) | G2 |
 | DRAFT\_INTERVAL | 5초마다 기기에 임시저장 | D1 |
 | COMMENT\_PAGE | 20개씩 불러오기 | D2 |
 | NOTI\_RETENTION | 알림 30일 보관 | F1 |
 | REMINDER\_DEFAULT | 21:00 | G3 |
 | ORPHAN\_CLEANUP | 일기와 연결 안 된 사진 24시간 뒤 삭제 | 서버 |
-| KEEPALIVE | 3일마다 서버 핑 | 서버 |
+| KEEPALIVE | 매일 서버 핑 | 서버 |
 | REQUEST\_TIMEOUT | 10초 | 공통 |
 | LINK\_NUDGE | 미연결 + 일기 3편 이상이면 표시, 닫으면 30일 숨김 | B1 |
 | NOTI\_PAGE | 30개씩 불러오기 | F1 |
@@ -462,7 +463,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 | reminder | 30분마다(pg\_cron) | timezone 기준 reminder\_time이 된 사용자 중 오늘 안 쓴 함께 쓰기 일기장이 있으면 1회 발송 |
 | expire\_requests | 매일 | 30일 지난 대기 요청 expired 처리 |
 | purge | 매일 | 30일 지난 알림(purge\_daily), 고아 사진 정리(purge\_photos Edge Function) |
-| keepalive | 3일 | GitHub Actions에서 핑 |
+| keepalive | 매일 | GitHub Actions에서 핑 |
 | purge\_anonymous | 매일 | 프로필 없이 7일 지난 익명 계정 삭제(가입만 하고 떠난 계정, 남용 대비) |
 | owner\_claims | 매일 | 7일 지난 pending 요청을 승인 처리해 주인 위임(owner\_transferred 발송) |
 
@@ -484,7 +485,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 
 | 테이블 | 읽기 | 쓰기 |
 | --- | --- | --- |
-| profiles | 본인 + 같은 일기장 멤버(차단 관계 제외) | 본인 행만 수정 |
+| profiles | 본인 + 같은 일기장 멤버(차단 관계 제외). 닉네임·아바타·주 시작 요일만, 접속 시각·약관·정지 상태는 읽을 수 없음 | 본인 행만 수정 |
 | diaries | 멤버 | 생성은 create\_diary, 수정은 주인 |
 | diary\_members | 같은 일기장 멤버 | RPC로만. muted·pinned는 본인 행만 수정 |
 | join\_requests | 요청자 본인, 그 일기장 주인 | RPC로만. 요청자는 cancel만 |

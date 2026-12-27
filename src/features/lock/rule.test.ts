@@ -34,6 +34,13 @@ describe('[A2] PIN 실패 대기 — T21', () => {
 });
 
 describe('[G2] 잠금 시점·쉬운 비밀번호', () => {
+  it('사진 선택 같은 시스템 화면은 잠깐 다녀오면 안 잠그지만, 5분이 넘으면 잠근다', () => {
+    expect(shouldLock(0, 60_000, 0, true)).toBe(false);
+    expect(shouldLock(0, 299_999, 60, true)).toBe(false);
+    expect(shouldLock(0, 300_000, 0, true)).toBe(true);
+    expect(shouldLock(1000, 0, 0, true)).toBe(true);
+  });
+
   it('즉시는 바로, 1분 후는 1분이 지나야 잠근다. 시계를 뒤로 돌려도 잠근다', () => {
     expect(shouldLock(1000, 1000, 0)).toBe(true);
     expect(shouldLock(0, 59_999, 60)).toBe(false);

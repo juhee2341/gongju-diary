@@ -1,5 +1,5 @@
 /** [A2][G2] 앱 잠금 판정. 시각은 '기기 부팅 후 경과 시간(ms)' 기준이라 기기 시계를 바꿔도 대기가 줄지 않는다 */
-import { PIN_FAIL_LIMIT, PIN_LEN } from '@/constants/policy';
+import { LOCK_EXTERNAL_MAX, PIN_FAIL_LIMIT, PIN_LEN } from '@/constants/policy';
 
 /** 저장되는 실패 기록. wait.from은 대기를 시작한 순간의 부팅 후 경과 시간 */
 export type FailState = { fails: number; wait: { from: number; seconds: number } | null };
@@ -32,10 +32,13 @@ export function remainingWait(s: FailState, uptime: number): { left: number; nex
 /** 이번 묶음에서 몇 번 틀렸는지: "비밀번호가 달라요 (N/5)" */
 export const failCount = (fails: number) => fails % PIN_FAIL_LIMIT.attempts;
 
-/** 백그라운드에서 돌아왔을 때 잠글지. 시계를 뒤로 돌린 경우(음수)도 잠근다 */
-export function shouldLock(leftAt: number, now: number, delaySeconds: number): boolean {
+/**
+ * 백그라운드에서 돌아왔을 때 잠글지. 시계를 뒤로 돌린 경우(음수)도 잠근다.
+ * external: 앱 안에서 연 시스템 화면을 다녀온 경우. 열어 둔 채 자리를 비울 수 있어 LOCK_EXTERNAL_MAX까지만 봐준다
+ */
+export function shouldLock(leftAt: number, now: number, delaySeconds: number, external = false): boolean {
   const away = now - leftAt;
-  return away < 0 || away >= delaySeconds * 1000;
+  return away < 0 || away >= Math.max(delaySeconds, external ? LOCK_EXTERNAL_MAX : 0) * 1000;
 }
 
 /** 0000처럼 같은 숫자, 1234·4321처럼 이어지는 숫자 */

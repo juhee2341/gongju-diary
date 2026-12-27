@@ -12,7 +12,10 @@ import { LOCK_DELAY_DEFAULT } from '@/constants/policy';
 import { addFail, NO_FAILS, remainingWait, type FailState } from './rule';
 
 const KEYS = { pin: 'gongju.lock.pin', delay: 'gongju.lock.delay', fails: 'gongju.lock.fails' } as const;
-/** iOS 키체인은 앱을 지워도 남는다. 이 표시(앱과 함께 지워짐)가 없으면 재설치로 보고 잠금을 끈다 */
+/**
+ * 잠금을 켤 때 남기고 끌 때 지우는 표시(비밀 아님, 앱과 함께 지워짐). iOS 키체인은 앱을 지워도 남아서
+ * PIN은 있는데 이 표시가 없으면 재설치로 보고 잠금을 끈다. PIN을 읽지 못할 때는 이 표시로 잠금 여부를 정한다
+ */
 const INSTALLED = 'gongju.lock.installed';
 
 const web = Platform.OS === 'web';
@@ -56,7 +59,7 @@ export const lockStore = {
   load: () =>
     (loading ??= (async () => {
       const [pin, delay, installed] = await Promise.all([
-        read(KEYS.pin).catch(() => null),
+        read(KEYS.pin).catch(() => 'unreadable' as const),
         read(KEYS.delay).catch(() => null),
         // 읽기 오류는 재설치로 보지 않는다(잠금이 저절로 풀리지 않게)
         AsyncStorage.getItem(INSTALLED).catch(() => 'unknown'),
@@ -66,6 +69,7 @@ export const lockStore = {
         set({ ready: true });
         return;
       }
+      // 여기까지 왔는데 표시가 없으면 pin이 없다(위에서 정리). 읽기 오류면 잠긴 채로 두고, 확인할 때 다시 읽는다
       set({ ready: true, enabled: !!pin, locked: !!pin, delay: delay ? Number(delay) : LOCK_DELAY_DEFAULT });
     })()),
 
@@ -88,6 +92,7 @@ export const lockStore = {
   /** 잠금 끄기, 계정 삭제 뒤 초기화(G4) */
   clear: async () => {
     await wipe();
+    await AsyncStorage.removeItem(INSTALLED).catch(() => undefined);
     set({ enabled: false, locked: false, delay: LOCK_DELAY_DEFAULT });
   },
 

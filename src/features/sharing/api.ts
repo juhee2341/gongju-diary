@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CoverColorKey } from '@/constants/policy';
 import { queryKeys } from '@/lib/query';
-import { invokeFunction, rpc } from '@/lib/supabase';
+import { AppError, invokeFunction, rpc } from '@/lib/supabase';
 
 export type FindStatus =
   | 'ok'
@@ -55,7 +55,12 @@ export const sharingKeys = {
 };
 
 export const findDiaryByCode = (code: string) => rpc<DiaryPreview>('find_diary_by_code', { p_code: code });
-export const requestJoin = (code: string) => rpc<string>('request_join', { p_code: code });
+/** 없는 코드면 서버가 null을 돌려준다(오류로 끝내면 실패 횟수 기록이 되돌려져서) */
+export async function requestJoin(code: string): Promise<string> {
+  const id = await rpc<string | null>('request_join', { p_code: code });
+  if (!id) throw new AppError('code_invalid');
+  return id;
+}
 export const cancelRequest = (id: string) => rpc('cancel_request', { p_request: id });
 export const decideRequest = (id: string, approve: boolean) => rpc('decide_request', { p_request: id, p_approve: approve });
 /** [E2] 내보내기(Edge Function: DB 삭제 뒤 사진까지) */

@@ -104,7 +104,7 @@ describe('[B2] create_diary', () => {
 describe('[A3] agree_terms', () => {
   it('RPC로만 약관 버전 갱신', async () => {
     await as(A, `select agree_terms('2027-01-01')`);
-    expect(await as(A, `select terms_version from profiles where id='${A}'`)).toEqual([{ terms_version: '2027-01-01' }]);
+    expect(await as(A, `select terms_version from touch_session('Asia/Seoul')`)).toEqual([{ terms_version: '2027-01-01' }]);
     await expect(as(A, `update profiles set terms_version='x' where id='${A}'`)).rejects.toThrow(/permission denied/);
   });
 });
@@ -1100,6 +1100,38 @@ describe('[D2][E2][G4] 신고·차단 — 10단계 (T11, T12, T26, T30)', () => 
     await expect(as(X, `select report_target('entry', '${eM}', 'etc')`)).rejects.toThrow('entry_not_found');
     expect(await as(M, `select * from reports`)).toEqual([]);
     await expect(as(O, `update reports set status='reviewed'`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('[B3] 참여 요청 함수를 직접 불러도 틀린 코드 횟수가 쌓여 10회면 잠긴다', async () => {
+    const Y = u(9);
+    await db.exec(`insert into auth.users values ('${Y}')`);
+    await as(Y, completeProfile('코드공주', 'Asia/Seoul'));
+    for (let i = 0; i < 10; i++) await as(Y, `select request_join('ZZZZZ${'ABCDEFGHJK'[i]}')`).catch(() => undefined);
+    expect(await one<{ status: string }>(Y, `select find_diary_by_code('${code}') as v`)).toMatchObject({ status: 'code_locked' });
+    expect(await one(Y, `select request_join('${code}') as v`)).toBeNull();
+  });
+
+  it('같은 일기장 멤버라도 접속 시각·정지 상태·약관 기록은 못 읽고, 로그인 전에는 판정 함수를 못 부른다', async () => {
+    expect((await as(O, `select nickname, avatar_emoji from profiles where id='${K}'`)).length).toBe(1);
+    for (const c of ['last_seen_at', 'status', 'terms_agreed_at']) {
+      await expect(as(O, `select ${c} from profiles where id='${K}'`)).rejects.toThrow(/permission denied/);
+    }
+    await db.exec('set role anon');
+    try {
+      await expect(db.query(`select is_member('${diary}', '${O}')`)).rejects.toThrow(/permission denied/);
+      await expect(db.query(`select is_active_user('${O}')`)).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.exec('reset role');
+    }
+  });
+
+  it('리액션 묶음 푸시의 "외 N명"에서도 차단한 사람은 빠진다', async () => {
+    await as(O, `select register_push_token('tok-count', 'ios')`);
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${M}')`);
+    const { rows } = await db.query<{ v: { actor_count: number } }>(
+      `select push_job(id) as v from notifications where user_id='${O}' and type='reaction_created' and entry_id='${eO}'`);
+    await db.exec(`delete from blocks where blocker_id='${O}'; delete from push_tokens where token='tok-count'`);
+    expect(rows.map((r) => r.v.actor_count)).toEqual([1]);
   });
 
   it('[G2] 앱 잠금을 켠 기기의 토큰은 masked로 나간다', async () => {

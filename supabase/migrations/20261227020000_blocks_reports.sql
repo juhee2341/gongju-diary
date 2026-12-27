@@ -67,6 +67,14 @@ returns boolean language sql stable security definer set search_path = public as
      and not (p_comment is not null and private.reported(p_user, 'comment', p_comment))
 $$;
 
+-- 묶음 리액션 알림의 인원: 받는 사람과 차단 관계인 사람은 뺀다(목록과 푸시가 함께 쓴다)
+create or replace function private.actor_count(p_user uuid, p_snapshot jsonb, p_count int)
+returns int language sql stable security definer set search_path = public as $$
+  select case when p_snapshot ? 'actor_ids' then greatest(1, (
+    select count(*)::int from jsonb_array_elements_text(p_snapshot -> 'actor_ids') a
+     where not private.blocked(p_user, a::uuid))) else p_count end
+$$;
+
 create or replace function private.not_suspended()
 returns boolean language sql stable security definer set search_path = public as $$
   select not exists (select 1 from public.profiles where id = auth.uid() and status = 'suspended')
@@ -164,6 +172,18 @@ create policy profiles_read on public.profiles for select to authenticated using
 drop policy notifications_read on public.notifications;
 create policy notifications_read on public.notifications for select to authenticated
   using (user_id = auth.uid() and private.noti_visible(user_id, actor_id, entry_id, comment_id));
+
+-- 같은 일기장 멤버라도 마지막 접속 시각·정지 상태·약관 동의 기록은 읽을 수 없다(서버 함수만 본다)
+revoke select on public.profiles from authenticated, anon;
+grant select (id, nickname, avatar_type, avatar_emoji, avatar_path, week_start) on public.profiles to authenticated;
+
+-- 로그인 전(anon)에 부를 이유가 없는 함수
+revoke execute on function public.is_active_user(uuid), public.is_member(uuid, uuid), public.is_owner(uuid, uuid),
+  public.user_today(uuid), public.has_banned_word(text), public.entry_photo_readable(text), public.entry_photo_writable(text)
+  from public, anon;
+grant execute on function public.is_active_user(uuid), public.is_member(uuid, uuid), public.is_owner(uuid, uuid),
+  public.user_today(uuid), public.has_banned_word(text), public.entry_photo_readable(text), public.entry_photo_writable(text)
+  to authenticated;
 
 -- 정지된 계정의 쓰기(T26): 남아 있던 본인 행 수정 정책에도 적용
 drop policy user_settings_self on public.user_settings;
@@ -363,6 +383,24 @@ begin
   );
 end $$;
 
+-- [B3] 없는 코드·잠긴 상태는 오류 대신 null. 오류로 끝내면 find_diary_by_code가 적은 실패 횟수까지 되돌려져
+-- 이 함수를 직접 부르는 방법으로 10회 제한을 피할 수 있다
+create or replace function public.request_join(p_code text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  info jsonb := public.find_diary_by_code(p_code);
+  st text := info ->> 'status';
+  new_id uuid;
+begin
+  if st in ('code_invalid', 'code_locked') then return null; end if;
+  if st <> 'ok' then raise exception '%', st; end if;
+  insert into public.join_requests (diary_id, user_id) values ((info ->> 'diary_id')::uuid, auth.uid())
+  returning id into new_id;
+  return new_id;
+exception when unique_violation then
+  raise exception 'request_pending';
+end $$;
+
 -- [E2] blocked는 주인 본인이 차단한 경우만. 상대가 나를 차단한 사실은 알리지 않는다
 create or replace function public.diary_join_requests(p_diary uuid)
 returns table (id uuid, user_id uuid, nickname text, avatar_type text, avatar_emoji text, avatar_path text,
@@ -449,9 +487,7 @@ returns table (
 language sql stable security definer set search_path = public as $$
   select n.id, n.type, n.diary_id, n.entry_id, n.comment_id, n.request_id,
          n.actor_id,
-         case when n.type = 'reaction_created' and n.snapshot ? 'actor_ids' then greatest(1, (
-           select count(*)::int from jsonb_array_elements_text(n.snapshot -> 'actor_ids') a
-            where not private.blocked(n.user_id, a::uuid))) else n.actor_count end,
+         private.actor_count(n.user_id, n.snapshot, n.actor_count),
          n.snapshot, n.read_at, n.created_at,
          p.avatar_type, p.avatar_emoji, p.avatar_path,
          d.cover_color,
@@ -518,7 +554,7 @@ begin
     'masked', (select coalesce(jsonb_agg(token), '[]'::jsonb) from public.push_tokens where user_id = n.user_id and masked),
     'type', n.type,
     'snapshot', n.snapshot,
-    'actor_count', n.actor_count,
+    'actor_count', private.actor_count(n.user_id, n.snapshot, n.actor_count),
     'badge', public.unread_count(n.user_id),
     'data', jsonb_strip_nulls(jsonb_build_object(
       'type', n.type,
@@ -561,7 +597,8 @@ begin
               from public.entries e
              where e.diary_id in (select o2.diary_id from open_diaries o2 where o2.user_id = o.user_id)
                and e.entry_date = o.today and e.author_id <> o.user_id
-               and not private.blocked(o.user_id, e.author_id)) as written,
+               and not private.blocked(o.user_id, e.author_id)
+               and not private.reported(o.user_id, 'entry', e.id)) as written,
            (select array_agg(token) from public.push_tokens t where t.user_id = o.user_id) as tokens
       from open_diaries o
      group by o.user_id, o.today

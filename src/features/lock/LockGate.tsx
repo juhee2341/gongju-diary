@@ -42,7 +42,7 @@ export function LockGate() {
       if (next === 'active') {
         const l = left.current;
         left.current = null;
-        if (l && !l.external && shouldLock(l.at, Date.now(), delay)) lockStore.lock();
+        if (l && shouldLock(l.at, Date.now(), delay, l.external)) lockStore.lock();
         setCovered(false);
         return;
       }

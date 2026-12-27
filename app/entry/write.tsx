@@ -2,7 +2,6 @@
  * [D1] 일기 작성/수정
  * params: diaryId(필수), date(작성 모드 기본 날짜, 없으면 오늘), entryId(수정 모드),
  *         emotion(B1 오늘 카드에서 고른 감정 — 복원한 임시저장의 감정보다 우선)
- * TODO(8단계 #7) 함께 쓰기 첫 저장이면 알림 권한 요청
  */
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';

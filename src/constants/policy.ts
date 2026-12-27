@@ -81,6 +81,8 @@ export const PIN_FAIL_LIMIT = {
 /** [G2] 잠금 시점(초). 기본 즉시 */
 export const LOCK_DELAY_OPTIONS = [0, 60, 300] as const;
 export const LOCK_DELAY_DEFAULT = 0;
+/** [G2] 앱 안에서 연 시스템 화면(사진 선택 등)을 다녀올 때 잠그지 않는 최대 시간(초) */
+export const LOCK_EXTERNAL_MAX = 300;
 
 /** [D1] 임시저장 주기(ms) */
 export const DRAFT_INTERVAL_MS = 5_000;
