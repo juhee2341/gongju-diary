@@ -449,13 +449,15 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | delete\_account | Edge Function | 모든 일기장 처리 → 프로필·인증 계정 삭제 |
 | send\_push | Edge Function (DB 트리거 호출) | 알림 생성 후 설정·차단·뮤트 확인(DB의 push\_job) → 문구 생성 → Expo Push 발송, 만료된 토큰 삭제 |
 
+leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 사용자 토큰으로 같은 이름의 SQL 함수를 부른다. DB 삭제는 SQL 함수 안에서 한 트랜잭션으로 끝나고, 사진은 커밋 뒤 Edge Function이 지운다. 계정을 삭제하면 다른 사람의 알림에 남은 닉네임·댓글 사본도 지워 "떠난 공주"로 표시한다.
+
 ### 스케줄 작업
 
 | 작업 | 주기 | 하는 일 |
 | --- | --- | --- |
 | reminder | 30분마다(pg\_cron) | timezone 기준 reminder\_time이 된 사용자 중 오늘 안 쓴 함께 쓰기 일기장이 있으면 1회 발송 |
 | expire\_requests | 매일 | 30일 지난 대기 요청 expired 처리 |
-| purge | 매일 | 30일 지난 알림, 고아 사진 정리 |
+| purge | 매일 | 30일 지난 알림(purge\_daily), 고아 사진 정리(purge\_photos Edge Function) |
 | keepalive | 3일 | GitHub Actions에서 핑 |
 | purge\_anonymous | 매일 | 프로필 없이 7일 지난 익명 계정 삭제(가입만 하고 떠난 계정, 남용 대비) |
 | owner\_claims | 매일 | 7일 지난 pending 요청을 승인 처리해 주인 위임(owner\_transferred 발송) |
@@ -516,6 +518,8 @@ entries(diary\_id, entry\_date), entries(author\_id, entry\_date), entry\_unlock
 | diary\_full | 10명 가득 참 | 자리가 꽉 찼어요 | B3, E2 |
 | reject\_cooldown | 거절 후 24시간 이내 | 조금 뒤에 다시 요청할 수 있어요 | B3 |
 | request\_closed | 취소·만료·이미 처리된 요청 | 이미 처리된 요청이에요 | B4, E2, F1 |
+| transfer\_target\_missing | 맡기려는 멤버가 그 사이 나감 | 선택한 멤버가 없어요 | E3, G4 |
+| owner\_choice\_required | 주인인 일기장의 맡기기·삭제를 고르지 않음 | 일기장을 누구에게 맡길지 먼저 골라 주세요 | E3, G4 |
 | rate\_limited | 댓글 도배 | 조금 천천히 남겨 주세요 | D2 |
 | already\_reported | 중복 신고 | 이미 신고했어요 | D2 |
 | banned\_word | 닉네임·일기장 이름 금지어 | 사용할 수 없는 단어가 있어요 | A4, B2, E1 |

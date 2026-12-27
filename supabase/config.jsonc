@@ -465,6 +465,17 @@
     // },
   },
 
+  // 게이트웨이의 JWT 확인은 끈다. send_push·purge_photos는 x-push-secret 헤더를, 나머지는 사용자 토큰을
+  // PostgREST가 검증하고 SQL 함수가 auth.uid()로 권한을 확인한다
+  "functions": {
+    "send_push": { "verify_jwt": false },
+    "purge_photos": { "verify_jwt": false },
+    "leave_diary": { "verify_jwt": false },
+    "remove_member": { "verify_jwt": false },
+    "delete_diary": { "verify_jwt": false },
+    "delete_account": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

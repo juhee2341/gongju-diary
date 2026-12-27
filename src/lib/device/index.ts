@@ -74,4 +74,7 @@ export const deviceStore = {
   /** [공통] 알림 권한 요청 기록 */
   getNotiAsk: () => getJSON<NotiAskRecord>(KEYS.notiAsk),
   setNotiAsk: (r: NotiAskRecord) => setJSON(KEYS.notiAsk, r).catch(() => undefined),
+
+  /** [G4] 계정 삭제 뒤 전체 초기화 */
+  clearAll: () => AsyncStorage.clear().catch(() => undefined),
 };

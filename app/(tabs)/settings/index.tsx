@@ -1,4 +1,4 @@
-/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택과 알림 설정(G3) 진입만 먼저 둔다 */
+/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택과 알림 설정(G3)·계정 삭제(G4) 진입만 먼저 둔다 */
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SheetRow } from '@/components/SheetRow';
@@ -36,6 +36,7 @@ export default function Settings() {
       </View>
       <View style={styles.rows}>
         <SheetRow label={ko.settings.notifications} chevron onPress={() => router.push('/settings/notifications')} />
+        <SheetRow label={ko.deleteAccount.title} danger onPress={() => router.push('/settings/delete-account')} />
       </View>
       <Text style={[styles.note, { color: colors.textSub }]}>{ko.settings.placeholder}</Text>
     </SafeAreaView>

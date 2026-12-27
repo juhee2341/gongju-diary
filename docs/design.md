@@ -125,6 +125,7 @@ design.md 규격이 코드 어디에 있는지. 화면 작업 때 여기 있는 
 | 상단 바·스택 헤더 | `src/components/TopBar.tsx` (`TopBar`, `IconButton`, `StackHeader`) |
 | 하단 탭·표시 규칙·알림 배지 | `src/components/TabBar.tsx` (`isTabBarVisible`) |
 | 스위치(52×30, 손잡이 하트) | `src/components/Switch.tsx` |
+| 라디오·세그먼트·처리 중 덮개 | `Radio.tsx`, `Segment.tsx`, `BusyOverlay.tsx` |
 | 바텀시트·토스트·오프라인 배너 | `BottomSheet.tsx`, `Toast.tsx`, `OfflineBanner.tsx` |
 | 아바타 | `src/components/AvatarView.tsx` |
 | 줄무늬 배경·레이스 메달 | `Stripes.tsx`, `LaceMedal.tsx` |
@@ -138,6 +139,6 @@ design.md 규격이 코드 어디에 있는지. 화면 작업 때 여기 있는 
 
 공통 부품·토큰·글꼴·아이콘은 모든 화면에 적용됐지만, 아래는 화면별로 시안과 비교하며 맞춰야 한다. 작업할 때 이 목록에서 지운다.
 
-- 부품: 세그먼트(3칸 알약), 리본 다이얼로그(지금은 시스템 Alert), 스켈레톤, 빈 상태 메달 그림
+- 부품: E1·B2 늦게 쓰기 기간을 `Segment`로 바꾸기, 리본 다이얼로그(지금은 시스템 Alert), 스켈레톤, 빈 상태 메달 그림
 - 화면 배치: 각 화면의 카드·버튼 배치를 시안 PNG와 비교해 조정(B1 카드 커버 그림, C4 잠긴 카드 흐린 줄, D1 편지지 줄 등)
 - D1 편지지 줄(줄 간격 32 = 본문 lineHeight), 시안의 "다른 질문" 위치

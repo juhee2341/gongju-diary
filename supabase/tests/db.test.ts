@@ -33,12 +33,12 @@ beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth; create schema storage;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, is_anonymous boolean default true, created_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     create table storage.buckets (id text primary key, name text, public boolean);
     create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text,
-      owner_id text default nullif(current_setting('request.uid', true), ''));
+      owner_id text default nullif(current_setting('request.uid', true), ''), created_at timestamptz default now());
     alter table storage.objects enable row level security;
     grant usage on schema public, auth, storage to authenticated, anon;
     alter default privileges in schema public grant all on tables to anon, authenticated;
@@ -764,5 +764,196 @@ describe('[F1][G3] 알림·푸시·리마인드 — 8단계 (T24)', () => {
     await db.exec(`update notifications set created_at = now() - interval '31 days' where user_id='${R}'`);
     await db.exec(`select purge_daily()`);
     expect(await as(R, `select count(*)::int as n from notifications`)).toEqual([{ n: 0 }]);
+  });
+});
+
+describe('[E1][E3][G4] 탈퇴·위임·계정 삭제 — 9단계 (T9, T10, T22, T25)', () => {
+  const u = (n: number) => `aaaaaaaa-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+  const [O, M, K] = [u(1), u(2), u(3)]; // 주인, 멤버, 멤버
+  let seq = 0;
+  let code = '';
+  let diary = '';
+  const count = async (sql: string) => (await db.query<{ n: number }>(`select count(*)::int as n from ${sql}`)).rows[0]!.n;
+  const types = async (uid: string) => (await as<{ type: string }>(uid, `select type from my_notifications()`)).map((x) => x.type);
+  const write = async (uid: string, d: string, photo = false) => {
+    const id = `00000000-0000-4000-8000-0000000009${String(++seq).padStart(2, '0')}`;
+    const today = `public.user_today('${uid}')`;
+    const paths = photo ? `array['${d}/${id}/1.jpg']` : `'{}'::text[]`;
+    await as(uid, `select save_entry('${id}'::uuid, '${d}'::uuid, ${today}, 'happy', '탈퇴 테스트 일기', ${paths}, ${today})`);
+    return id;
+  };
+  const join = async (uid: string) => {
+    await as(uid, `select request_join('${code}')`);
+    const [r] = await db.query<{ id: string }>(`select id from join_requests where user_id='${uid}' and status='pending'`).then((x) => x.rows);
+    const [o] = await db.query<{ owner_id: string }>(`select owner_id from diaries where id='${diary}'`).then((x) => x.rows);
+    await as(o!.owner_id, `select decide_request('${r!.id}', true)`);
+  };
+  const newDiary = async (owner: string, members: string[]) => {
+    const [d] = await as<{ id: string }>(owner, `select create_diary('나가기 일기장', 'cover_2', true, 3::smallint) as id`);
+    diary = d!.id;
+    code = (await as<{ invite_code: string }>(owner, `select invite_code from diaries where id='${diary}'`))[0]!.invite_code;
+    for (const m of members) await join(m);
+    return diary;
+  };
+
+  beforeAll(async () => {
+    for (const [i, id] of [O, M, K].entries()) {
+      await db.exec(`insert into auth.users values ('${id}')`);
+      await as(id, completeProfile(`탈퇴${i}`, 'Asia/Seoul'));
+    }
+  });
+
+  it('T9 멤버 나가기: 그 사람의 일기·댓글·반응·열림 기록만 지우고 남은 멤버에게 member_left', async () => {
+    const d = await newDiary(O, [M, K]);
+    const eo = await write(O, d);
+    const em = await write(M, d, true);
+    await write(K, d);
+    await as(M, `select add_comment('${eo}', '내 댓글')`);
+    await as(K, `select add_comment('${eo}', '남는 댓글')`);
+    await as(M, `select set_reaction('${eo}', 'heart')`);
+    expect((await as<{ s: unknown }>(M, `select leave_summary('${d}') as s`))[0]!.s).toEqual({ entries: 1, comments: 1, photos: [`${d}/${em}/1.jpg`] });
+
+    const [r] = await as<{ p: string[] }>(M, `select leave_diary('${d}') as p`);
+    expect(r!.p).toEqual([`${d}/${em}/1.jpg`]);
+    expect(await count(`entries where diary_id='${d}'`)).toBe(2);
+    expect(await count(`comments where entry_id='${eo}'`)).toBe(1);
+    expect(await count(`reactions where entry_id='${eo}'`)).toBe(0);
+    expect(await count(`entry_unlocks where diary_id='${d}' and user_id='${M}'`)).toBe(0);
+    for (const x of [O, K]) expect(await types(x)).toContain('member_left');
+    await expect(as(M, `select leave_diary('${d}')`)).rejects.toThrow('not_member');
+  });
+
+  it('T10 주인은 위임해야 나갈 수 있고, 새 주인에게 권한과 owner_transferred가 간다', async () => {
+    const d = await newDiary(O, [M, K]);
+    await expect(as(O, `select leave_diary('${d}')`)).rejects.toThrow('owner_choice_required');
+    await expect(as(O, `select leave_diary('${d}', '${A}')`)).rejects.toThrow('transfer_target_missing');
+    await expect(as(O, `select leave_diary('${d}', '${O}')`)).rejects.toThrow('transfer_target_missing');
+    expect(await count(`diary_members where diary_id='${d}'`)).toBe(3); // 실패하면 그대로
+    await as(O, `select leave_diary('${d}', '${M}')`);
+    expect(await as(M, `select owner_id from diaries where id='${d}'`)).toEqual([{ owner_id: M }]);
+    expect(await as(M, `select role from diary_members where diary_id='${d}' and user_id='${M}'`)).toEqual([{ role: 'owner' }]);
+    expect(await types(M)).toContain('owner_transferred');
+    await as(M, `select regenerate_invite_code('${d}')`);
+  });
+
+  it('내보내기: 당사자 member_removed, 남은 멤버 member_left, 내보낸 주인에게는 없음', async () => {
+    const d = await newDiary(O, [M, K]);
+    await db.exec(`delete from notifications`);
+    await as(O, `select remove_member('${d}', '${M}')`);
+    expect(await types(M)).toEqual(['member_removed']);
+    expect(await types(K)).toEqual(['member_left']);
+    expect(await types(O)).toEqual([]);
+  });
+
+  it('일기장 삭제: 주인만, 모든 멤버에게 diary_deleted', async () => {
+    const d = await newDiary(O, [M]);
+    const e = await write(M, d, true);
+    await expect(as(M, `select delete_diary('${d}')`)).rejects.toThrow('not_member');
+    const [r] = await as<{ p: string[] }>(O, `select delete_diary('${d}') as p`);
+    expect(r!.p).toEqual([`${d}/${e}/1.jpg`]);
+    expect(await count(`diaries where id='${d}'`)).toBe(0);
+    const [n] = await as(M, `select type, gone, snapshot->>'diary_name' as name from my_notifications()`);
+    expect(n).toEqual({ type: 'diary_deleted', gone: false, name: '나가기 일기장' });
+    expect(await types(O)).not.toContain('diary_deleted');
+  });
+
+  it('T25 주인 60일 미접속 → 맡기 요청 → 7일 뒤 자동 위임, 이전 주인은 멤버로', async () => {
+    const d = await newDiary(O, [M, K]);
+    const status = async (uid: string) =>
+      (await as<{ s: { can_claim: boolean; claim: null | { id: string; days_left: number; claimant_id: string } } }>(uid, `select owner_claim_status('${d}') as s`))[0]!.s;
+    expect((await status(M)).can_claim).toBe(false);
+    await expect(as(M, `select request_owner_claim('${d}')`)).rejects.toThrow('request_closed');
+    await db.exec(`update profiles set last_seen_at = now() - interval '61 days' where id='${O}'`);
+    expect(await status(M)).toEqual({ can_claim: true, claim: null });
+    expect((await status(O)).can_claim).toBe(false);
+    await as(M, `select request_owner_claim('${d}')`);
+    await expect(as(K, `select request_owner_claim('${d}')`)).rejects.toThrow('request_pending');
+    expect(await status(K)).toMatchObject({ can_claim: false, claim: { claimant_id: M, days_left: 7 } });
+    expect(await types(O)).toContain('owner_claim_requested');
+
+    // 거절
+    const first = (await status(O)).claim!.id;
+    await expect(as(M, `select decide_owner_claim('${first}', true)`)).rejects.toThrow('not_member');
+    await as(O, `select decide_owner_claim('${first}', false)`);
+    expect(await types(M)).toContain('owner_claim_rejected');
+    await expect(as(O, `select decide_owner_claim('${first}', true)`)).rejects.toThrow('request_closed');
+
+    // 요청자가 나가면 만료
+    await as(K, `select request_owner_claim('${d}')`);
+    await as(K, `select leave_diary('${d}')`);
+    expect((await status(M)).claim).toBeNull();
+
+    // 7일 경과
+    await as(M, `select request_owner_claim('${d}')`);
+    await db.exec(`select process_owner_claims()`);
+    expect(await count(`diaries where id='${d}' and owner_id='${O}'`)).toBe(1);
+    await db.exec(`update owner_claims set created_at = now() - interval '7 days' where status='pending'`);
+    await db.exec(`select process_owner_claims()`);
+    expect(await count(`diaries where id='${d}' and owner_id='${M}'`)).toBe(1);
+    expect(await count(`diary_members where diary_id='${d}' and user_id='${O}' and role='member'`)).toBe(1);
+    expect(await count(`owner_claims where diary_id='${d}' and status='approved'`)).toBe(1);
+  });
+
+  it('T22 계정 삭제: 주인 일기장은 선택해야 하고, 실패하면 전부 그대로, 성공하면 모든 데이터 제거', async () => {
+    const keep = await newDiary(O, [M]);
+    const eo = await write(O, keep, true);
+    const em = await write(M, keep);
+    await as(O, `select add_comment('${em}', '지워질 댓글')`);
+    await as(O, `select set_reaction('${em}', 'hug')`);
+    const drop = await newDiary(O, [M]);
+    // O가 주인이고 다른 멤버가 있는 일기장은 앞 테스트에서 남은 것까지 모두 골라야 한다
+    const { rows } = await db.query<{ id: string }>(
+      `select d.id from diaries d where owner_id='${O}' and exists (select 1 from diary_members m where m.diary_id=d.id and m.user_id<>'${O}')`,
+    );
+    const choices: Record<string, string | null> = Object.fromEntries(rows.map((x) => [x.id, null]));
+    choices[keep] = M;
+    const del = (c: object) => as<{ p: string[] }>(O, `select delete_account('${JSON.stringify(c)}'::jsonb) as p`);
+
+    const { [drop]: _omit, ...missing } = choices;
+    await expect(del(missing)).rejects.toThrow('owner_choice_required');
+    await expect(del({ ...choices, [keep]: A })).rejects.toThrow('transfer_target_missing');
+    expect(await count(`diaries where id in ('${keep}', '${drop}')`)).toBe(2);
+    expect(await count(`entries where id='${eo}'`)).toBe(1);
+
+    const [r] = await del(choices);
+    expect(r!.p).toContain(`${keep}/${eo}/1.jpg`);
+    expect(await count(`auth.users where id='${O}'`)).toBe(0);
+    expect(await count(`profiles where id='${O}'`)).toBe(0);
+    expect(await count(`diaries where id='${drop}'`)).toBe(0);
+    expect(await count(`diaries where id='${keep}' and owner_id='${M}'`)).toBe(1);
+    expect(await count(`comments where entry_id='${em}'`)).toBe(0);
+    expect(await count(`reactions where entry_id='${em}'`)).toBe(0);
+    expect(await count(`entries where id='${em}'`)).toBe(1);
+    // 다른 사람 알림에 닉네임·댓글·id 사본이 남지 않는다
+    expect(await count(`notifications where snapshot->>'nickname' = '탈퇴0' or snapshot->>'excerpt' = '지워질 댓글' or snapshot::text like '%${O}%'`)).toBe(0);
+  });
+
+  it('내부 함수는 앱에서 부를 수 없다', async () => {
+    for (const q of [
+      `purge_member('${diary}', '${M}', 'left')`, `transfer_owner('${diary}', '${M}')`, `purge_diary('${diary}')`,
+      `process_owner_claims()`, `orphan_photos(1)`, `run_purge_photos()`, `purge_anonymous()`,
+    ]) {
+      await expect(as(K, `select ${q}`)).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it('고아 사진 목록(24시간 지난 것만), 프로필 없는 7일 지난 익명 계정 정리', async () => {
+    const d = await newDiary(M, []);
+    const e = await write(M, d, true);
+    await db.exec(`delete from storage.objects;
+      insert into storage.objects (bucket_id, name, created_at) values
+        ('entry-photos', '${d}/${e}/1.jpg', now() - interval '2 days'),
+        ('entry-photos', '${d}/${e}/1_thumb.jpg', now() - interval '2 days'),
+        ('entry-photos', '${d}/${e}/2.jpg', now() - interval '2 days'),
+        ('entry-photos', '${d}/${u(50)}/1.jpg', now() - interval '1 hour'),
+        ('avatars', '${M}.jpg', now() - interval '2 days'),
+        ('avatars', '${O}.jpg', now() - interval '2 days')`);
+    const { rows } = await db.query<{ path: string }>(`select path from orphan_photos() order by path`);
+    expect(rows.map((r) => r.path).sort()).toEqual([`${d}/${e}/2.jpg`, `${O}.jpg`].sort());
+
+    await db.exec(`insert into auth.users values ('${u(60)}', true, now() - interval '8 days'), ('${u(61)}', true, now()), ('${u(62)}', false, now() - interval '8 days');
+      update auth.users set created_at = now() - interval '8 days' where id='${M}'; select purge_anonymous()`);
+    expect(await count(`auth.users where id in ('${u(60)}', '${u(61)}', '${u(62)}', '${M}')`)).toBe(3);
+    expect(await count(`auth.users where id = '${u(60)}'`)).toBe(0);
   });
 });

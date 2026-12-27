@@ -22,15 +22,16 @@ function scallop(size: number, stroke: number): string {
   return d + ' Z';
 }
 
-export function LaceMedal({ size, fill, children }: { size: number; fill?: string; children: ReactNode }) {
+export function LaceMedal({ size, fill, stroke: line, children }: { size: number; fill?: string; stroke?: string; children: ReactNode }) {
   const { colors } = useTheme();
   const stroke = Math.max(2, size * STROKE_RATIO);
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Path d={scallop(size, stroke)} fill={fill ?? colors.surface} stroke={colors.outline} strokeWidth={stroke} strokeLinejoin="round" />
+        <Path d={scallop(size, stroke)} fill={fill ?? colors.surface} stroke={line ?? colors.outline} strokeWidth={stroke} strokeLinejoin="round" />
       </Svg>
-      {children}
+      {/* View로 감싸야 웹에서도 절대 위치 배경 위에 그려진다 */}
+      <View>{children}</View>
     </View>
   );
 }

@@ -17,6 +17,7 @@ export default function SettingsStack() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" options={{ title: ko.notiSettings.title }} />
+      <Stack.Screen name="delete-account" options={{ title: ko.deleteAccount.title }} />
     </Stack>
   );
 }

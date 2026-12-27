@@ -306,3 +306,43 @@ describe('8단계 알림 [F1][G3] — T2 entry_created 실서버', () => {
     expect((await f.rpc('unregister_push_token', { p_token: `ExponentPushToken[live-${fId.slice(0, 8)}]` })).error).toBeNull();
   });
 });
+
+describe('9단계 탈퇴·삭제 [E3][G4] — T9·T10·T22 실서버(Edge Function·Storage)', () => {
+  it('멤버 나가기는 사진까지 지우고, 주인은 위임하고 계정을 삭제하면 로그인 계정도 사라진다', async () => {
+    const owner = mk();
+    const member = mk();
+    const ownerId = (await owner.auth.signInAnonymously()).data.user!.id;
+    const memberId = (await member.auth.signInAnonymously()).data.user!.id;
+    await owner.rpc('complete_profile', profileArgs('떠날주인', 'Asia/Seoul'));
+    await member.rpc('complete_profile', profileArgs('남을멤버', 'Asia/Seoul'));
+    const d = (await owner.rpc('create_diary', { p_name: '탈퇴 확인', p_cover_color: 'cover_6', p_is_shared: true, p_late_window_days: 3 })).data as string;
+    const code = ((await owner.rpc('my_diaries')).data as Array<{ id: string; invite_code: string }>).find((x) => x.id === d)!.invite_code;
+    const join = async () => {
+      await member.rpc('request_join', { p_code: code });
+      const [r] = (await owner.rpc('diary_join_requests', { p_diary: d })).data as Array<{ id: string }>;
+      expect((await owner.rpc('decide_request', { p_request: r!.id, p_approve: true })).error).toBeNull();
+    };
+    await join();
+
+    // 사진이 있는 일기 → 나가면 파일도 삭제
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+    const entry = crypto.randomUUID();
+    const photo = `${d}/${entry}/1.jpg`;
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    for (const p of [photo, photo.replace('.jpg', '_thumb.jpg')]) {
+      expect((await member.storage.from('entry-photos').upload(p, jpg, { contentType: 'image/jpeg' })).error).toBeNull();
+    }
+    expect((await member.rpc('save_entry', { p_id: entry, p_diary: d, p_date: today, p_emotion: 'calm', p_content: '', p_photo_paths: [photo], p_device_today: today })).error).toBeNull();
+    expect((await member.functions.invoke('leave_diary', { body: { p_diary: d } })).error).toBeNull();
+    // 올린 본인은 파일이 있으면 계속 읽을 수 있으므로, 없다는 응답은 실제로 지워졌다는 뜻이다(삭제는 응답 뒤에 이어진다)
+    await expect.poll(async () => (await member.storage.from('entry-photos').download(photo)).error !== null, { timeout: 15_000, interval: 1000 }).toBe(true);
+
+    await join();
+    expect((await owner.functions.invoke('delete_account', { body: { p_choices: {} } })).error).not.toBeNull(); // 선택 필요
+    expect((await owner.functions.invoke('delete_account', { body: { p_choices: { [d]: memberId } } })).error).toBeNull();
+    expect((await owner.auth.getUser()).error?.code).toBe('user_not_found');
+    const mine = (await member.rpc('my_diaries')).data as Array<{ id: string; owner_id: string; role: string }>;
+    expect(mine.find((x) => x.id === d)).toMatchObject({ owner_id: memberId, role: 'owner' });
+    expect((await member.from('profiles').select('id').eq('id', ownerId)).data).toEqual([]);
+  });
+});
