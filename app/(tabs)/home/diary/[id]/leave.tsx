@@ -7,7 +7,6 @@ import { Illust } from '@/components/art';
 import { BusyOverlay } from '@/components/BusyOverlay';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { LaceMedal } from '@/components/LaceMedal';
 import { Radio } from '@/components/Radio';
 import { Text, TextInput } from '@/components/Text';
 import { useToast } from '@/components/Toast';
@@ -24,8 +23,8 @@ import { useOnline } from '@/hooks/useOnline';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, fontSize, radius, spacing, stroke } from '@/theme/tokens';
 
-const MEDAL = 124;
-const CLOUD = 92;
+/** 레이스 메달까지 그림에 들어 있다 */
+const HERO_ART = 124;
 const AVATAR = 32;
 
 type Mode = 'transfer' | 'delete';
@@ -115,9 +114,7 @@ export default function LeaveDiary() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={styles.hero}>
-          <LaceMedal size={MEDAL} fill={colors.primarySoft} stroke={colors.deco}>
-            <Illust name="cloud" size={CLOUD} />
-          </LaceMedal>
+          <Illust name="cloud" size={HERO_ART} />
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
             {isOwner ? ko.leave.ownerTitle : ko.leave.memberTitle}
           </Text>
