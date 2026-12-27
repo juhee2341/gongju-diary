@@ -22,6 +22,7 @@ import { processAvatar } from '@/lib/image';
 import { queryClient } from '@/lib/query';
 import { AppError } from '@/lib/supabase';
 import { clampGraphemes, graphemeLength, normalizeSingleLine } from '@/lib/text';
+import { withoutLock } from '@/features/lock/external';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 
@@ -56,15 +57,11 @@ export default function ProfileNew() {
   };
 
   const pickPhoto = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const perm = await withoutLock(() => ImagePicker.requestMediaLibraryPermissionsAsync());
     if (!perm.granted) return denyPhoto();
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-      exif: false,
-    });
+    const res = await withoutLock(() =>
+      ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1, exif: false }),
+    );
     const asset = res.canceled ? null : res.assets[0];
     if (!asset) return;
     setPhotoUri(await processAvatar({ uri: asset.uri, width: asset.width, height: asset.height }));

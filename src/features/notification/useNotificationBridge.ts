@@ -2,7 +2,7 @@
  * 로그인 후(하단 탭 레이아웃)에서 한 번: 토큰 등록, 푸시 수신·탭 처리, 앱 아이콘 배지 맞추기.
  * - 앱 사용 중 수신: 관련 데이터 갱신 + 인앱 배너(실시간 구독은 쓰지 않는다)
  * - 탭(백그라운드·종료 상태 포함): 알림 종류 표의 "탭하면" 화면으로. 읽음 처리
- * TODO(10단계 #9) 앱 잠금이 켜져 있으면 A2를 먼저 통과
+ * - 앱 잠금이 켜져 있으면 화면은 잠금(LockGate) 아래에서 열리고, 풀면 보인다
  */
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';

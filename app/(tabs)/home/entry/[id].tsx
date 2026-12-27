@@ -1,7 +1,7 @@
 /**
  * [D2] 일기 상세 — 3단계: 사진 슬라이드, 감정·배지, 본문, 수정·삭제
  * 같은 날 열린 일기 아바타 줄(혼자 쓰기는 숨김), 잠긴 일기로 직접 들어오면 C4로 대체 이동
- * TODO(10단계 #9) 신고·차단 메뉴
+ * 더보기: 내 일기 = 수정·삭제, 남의 일기 = 신고·차단(SafetySheet)
  */
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -24,6 +24,8 @@ import { deleteEntry, useEntry, useEntryStatus, useInvalidateEntries, usePhotoUr
 import { Comments } from '@/features/entry/Comments';
 import { ReactionBar } from '@/features/entry/ReactionBar';
 import { useAvatarUri } from '@/features/profile/useMyProfile';
+import { useInvalidateSafety } from '@/features/safety/api';
+import { SafetySheet, type SafetyTarget } from '@/features/safety/SafetySheet';
 import { useMyUserId } from '@/hooks/useMyUserId';
 import { useToday } from '@/hooks/useToday';
 import { confirm } from '@/lib/confirm';
@@ -52,9 +54,18 @@ export default function EntryDetail() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const isMine = !!e && e.author_id === userId;
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
+  const refreshAll = useInvalidateSafety();
+  /** 신고·차단으로 나가는 중: 이 일기가 사라져도 "삭제된 일기예요"를 띄우지 않는다 */
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    setLeaving(true);
+    router.back();
+    void refreshAll();
+  };
 
   // 못 읽었으면 잠김인지 삭제인지 확인: 잠김 → C4(잠긴 카드), 삭제 → "삭제된 일기예요" + 이전 화면
-  const status = useEntryStatus(id, entry.isSuccess && !entry.data);
+  const status = useEntryStatus(id, entry.isSuccess && !entry.data && !leaving);
   useEffect(() => {
     const s = status.data;
     if (!s) return;
@@ -108,11 +119,15 @@ export default function EntryDetail() {
             </View>
           ),
           headerRight: () =>
-            isMine ? (
+            isMine || author ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ko.entry.more}
-                onPress={() => setMenuOpen(true)}
+                onPress={() =>
+                  isMine
+                    ? setMenuOpen(true)
+                    : author && setSafety({ type: 'entry', id: e.id, authorId: author.user_id, nickname: author.nickname })
+                }
                 disabled={deleting}
                 style={styles.more}
               >
@@ -188,8 +203,9 @@ export default function EntryDetail() {
       {e.content ? <Text style={[styles.body, { color: colors.text }]}>{e.content}</Text> : null}
 
       <ReactionBar entryId={e.id} myId={userId} members={diary?.members ?? []} />
-      <Comments entryId={e.id} entryAuthorId={e.author_id} myId={userId} members={diary?.members ?? []} />
+      <Comments entryId={e.id} entryAuthorId={e.author_id} myId={userId} members={diary?.members ?? []} onBlocked={leave} />
 
+      <SafetySheet target={safety} onClose={() => setSafety(null)} onReported={leave} onBlocked={leave} />
       <BottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)}>
         <SheetRow
           label={ko.entry.edit}

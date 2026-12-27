@@ -41,6 +41,7 @@ import { PhotoSlots } from '@/features/entry/PhotoSlots';
 import { useMyUserId } from '@/hooks/useMyUserId';
 import { useOnline } from '@/hooks/useOnline';
 import { useToday } from '@/hooks/useToday';
+import { withoutLock } from '@/features/lock/external';
 import { confirm } from '@/lib/confirm';
 import { formatListDate, isLate, promptIndexFor, writableRange } from '@/lib/date';
 import { drafts } from '@/lib/device';
@@ -187,27 +188,29 @@ export default function WriteEntry() {
 
   const pickLibrary = async () => {
     setAddOpen(false);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const perm = await withoutLock(() => ImagePicker.requestMediaLibraryPermissionsAsync());
     if (!perm.granted) {
       return toast(ko.write.photoPermissionDenied, { label: ko.common.openSettings, onPress: () => void Linking.openSettings() });
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
-      quality: 1,
-      exif: false,
-    });
+    const res = await withoutLock(() =>
+      ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_PHOTOS - photos.length,
+        quality: 1,
+        exif: false,
+      }),
+    );
     if (!res.canceled) await addPicked(res.assets);
   };
 
   const takePhoto = async () => {
     setAddOpen(false);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    const perm = await withoutLock(() => ImagePicker.requestCameraPermissionsAsync());
     if (!perm.granted) {
       return toast(ko.write.cameraPermissionDenied, { label: ko.common.openSettings, onPress: () => void Linking.openSettings() });
     }
-    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+    const res = await withoutLock(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false }));
     if (!res.canceled) await addPicked(res.assets);
   };
 

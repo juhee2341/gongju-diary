@@ -14,6 +14,8 @@ import { notificationText, pushCopy, type PushType } from '../../../src/copy/pus
 
 type Job = {
   tokens: string[];
+  /** 앱 잠금을 켠 기기의 토큰(tokens의 일부): 미리보기를 가린다(G2) */
+  masked?: string[];
   type: PushType;
   snapshot: { nickname?: string; diary_name?: string; entry_date?: string; excerpt?: string; count?: number; days?: number };
   actor_count: number;
@@ -71,7 +73,7 @@ Deno.serve(async (req) => {
     job.tokens.map((to) => ({
       to,
       title: pushCopy.title,
-      body: bodyOf(job),
+      body: job.masked?.includes(to) ? pushCopy.hidden : bodyOf(job),
       data: job.data,
       badge: job.badge,
       sound: 'default' as const,

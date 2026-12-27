@@ -117,5 +117,6 @@ export function useUpdateNotiSettings() {
   });
 }
 
-export const registerPushToken = (token: string, platform: 'ios' | 'android') =>
-  rpc('register_push_token', { p_token: token, p_platform: platform });
+/** masked: 앱 잠금을 켠 기기라 푸시 미리보기를 가린다(G2) */
+export const registerPushToken = (token: string, platform: 'ios' | 'android', masked: boolean) =>
+  rpc('register_push_token', { p_token: token, p_platform: platform, p_masked: masked });

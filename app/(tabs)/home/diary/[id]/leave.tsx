@@ -12,7 +12,7 @@ import { Text, TextInput } from '@/components/Text';
 import { useToast } from '@/components/Toast';
 import { MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
-import { useDiary } from '@/features/diary/api';
+import { useAllMembers, useDiary } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
 import { leaveMissingDiary, useMissingDiary } from '@/features/diary/useMissingDiary';
 import { deleteDiary, errorCodeOf, leaveDiary, useInvalidateMembership, useLeaveSummary } from '@/features/leave/api';
@@ -42,6 +42,7 @@ export default function LeaveDiary() {
   useMissingDiary(missing && !busy);
   const invalidate = useInvalidateMembership();
   const isOwner = diary?.role === 'owner';
+  const allMembers = useAllMembers(isOwner ? [id] : []);
   const summary = useLeaveSummary(id, !!diary && !isOwner);
 
   const [picked, setPicked] = useState<Mode | null>(null);
@@ -51,8 +52,8 @@ export default function LeaveDiary() {
 
   if (!diary) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
 
-  const others = diary.members.filter((m) => m.user_id !== myId);
-  const alone = others.length === 0;
+  const others = allMembers.of(id).filter((m) => m.user_id !== myId);
+  const alone = diary.member_count === 1;
   const mode: Mode | null = !isOwner ? null : alone ? 'delete' : picked;
   const heirOk = others.some((m) => m.user_id === heir);
   const deleting = mode === 'delete';

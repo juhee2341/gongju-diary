@@ -40,7 +40,7 @@ export function DiaryCard({ diary, onPress, onLongPress, onRibbonPress }: Props)
   const { colors } = useTheme();
   const isOwner = diary.role === 'owner';
   const shown = diary.members.slice(0, HOME_AVATAR_PREVIEW);
-  const extra = diary.member_count - shown.length;
+  const extra = diary.members.length - shown.length;
   const ribbon = diary.wrote_today ? ko.home.wroteToday : ko.home.notYet;
 
   // 카드 본문과 리본은 서로 겹치지 않는 형제 버튼(버튼 안에 버튼을 넣지 않는다)

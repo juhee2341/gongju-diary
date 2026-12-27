@@ -19,6 +19,9 @@ export const ENTRY_MAX_CHARS = 300;
 /** [D1] 사진이 없을 때 본문 최소 글자 수 */
 export const ENTRY_MIN_CHARS = 5;
 
+/** [D2] 신고 메모 최대 글자 수 */
+export const REPORT_MEMO_MAX = 200;
+
 /** [D2] 댓글 최대 글자 수 */
 export const COMMENT_MAX_CHARS = 100;
 

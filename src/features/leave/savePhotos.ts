@@ -3,11 +3,12 @@ import { File, Paths } from 'expo-file-system';
 import { Album, Asset, requestPermissionsAsync } from 'expo-media-library';
 import { ko } from '@/copy/ko';
 import { photoUrls } from '@/features/entry/api';
+import { withoutLock } from '@/features/lock/external';
 
 export type SaveResult = { status: 'denied' } | { status: 'done'; saved: number; failed: number };
 
 export async function savePhotosToAlbum(paths: string[], onProgress: (done: number) => void): Promise<SaveResult> {
-  const perm = await requestPermissionsAsync(false, ['photo']);
+  const perm = await withoutLock(() => requestPermissionsAsync(false, ['photo']));
   if (!perm.granted) return { status: 'denied' };
 
   const urls = await photoUrls(paths);

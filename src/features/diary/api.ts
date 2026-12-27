@@ -33,6 +33,7 @@ export type MyDiary = {
   pinned: boolean;
   muted: boolean;
   joined_date: string;
+  /** 실제 인원(차단 관계 포함). 정원·위임 판단에 쓴다 */
   member_count: number;
   members: MemberPreview[];
   wrote_today: boolean;
@@ -54,6 +55,19 @@ export function useDiary(id: string) {
   const q = useMyDiaries();
   const diary = q.data?.find((d) => d.id === id);
   return { ...q, diary, missing: q.isSuccess && !diary };
+}
+
+/**
+ * [E1, E2, E3, G4] 멤버 관리·위임용 전체 멤버. MyDiary.members는 차단 관계인 사람이 빠져 있어 표시용으로만 쓴다.
+ * 키가 myDiaries로 시작해 일기장 목록과 함께 갱신된다.
+ */
+export function useAllMembers(diaryIds: string[]) {
+  const q = useQuery({
+    queryKey: [...queryKeys.myDiaries, 'members', ...diaryIds],
+    enabled: diaryIds.length > 0,
+    queryFn: () => rpc<Array<MemberPreview & { diary_id: string }>>('diary_member_list', { p_diaries: diaryIds }),
+  });
+  return { ...q, of: (diaryId: string): MemberPreview[] => (q.data ?? []).filter((m) => m.diary_id === diaryId) };
 }
 
 function useInvalidateDiaries() {

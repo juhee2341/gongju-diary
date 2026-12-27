@@ -31,6 +31,7 @@
 | DIARY\_NAME\_LEN | 1\~20자 | B2, E1 |
 | ENTRY\_MAX\_CHARS | 300자 | D1 |
 | COMMENT\_MAX\_CHARS | 100자 | D2 |
+| REPORT\_MEMO\_MAX | 신고 메모 200자(기타를 골랐을 때, 선택 입력) | D2 |
 | MAX\_PHOTOS | 3장 | D1 |
 | PHOTO\_SIZE | 긴 변 1080px, JPEG 품질 0.7, 목표 200KB, EXIF(위치 정보 포함) 제거 | D1 |
 | THUMB\_SIZE | 긴 변 400px, 정사각 중앙 크롭 | C4, D1 |
@@ -416,6 +417,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | token | text | PK | Expo 푸시 토큰 |
 | user\_id | uuid | FK profiles on delete cascade | 기기 여러 대 가능 |
 | platform | text | 'ios' / 'android' |  |
+| masked | boolean | 기본 false | 앱 잠금을 켠 기기. 푸시 미리보기를 "새 소식이 있어요"로 보낸다(G2) |
 | updated\_at | timestamptz |  | 발송 실패 토큰은 삭제 |
 
 ### blocks, reports, app\_config
@@ -451,6 +453,8 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 
 leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 사용자 토큰으로 같은 이름의 SQL 함수를 부른다. DB 삭제는 SQL 함수 안에서 한 트랜잭션으로 끝나고, 사진은 커밋 뒤 Edge Function이 지운다. 계정을 삭제하면 다른 사람의 알림에 남은 닉네임·댓글 사본도 지워 "떠난 공주"로 표시한다.
 
+차단·신고는 block\_user, my\_blocks, report\_target RPC로 하고 해제는 blocks 행을 지운다. 차단 여부를 묻는 함수는 API로 부를 수 없는 private 스키마에 두어 차단당한 사람이 알아낼 수 없게 한다. my\_diaries의 members와 today\_count에는 차단 관계인 사람이 빠지고, 정원·위임·멤버 관리(E1, E2, E3, G4)는 member\_count와 diary\_member\_list(전체 멤버)를 쓴다.
+
 ### 스케줄 작업
 
 | 작업 | 주기 | 하는 일 |
@@ -472,7 +476,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 4. diary\_members 삭제, member\_history 기록
 5. 커밋 후 Storage에서 그 사람 일기 사진 삭제(실패하면 purge 작업이 정리)
 
-날짜 계산: 서버 함수의 '오늘'은 그 사용자의 user\_settings.timezone으로 계산한다(can\_view\_entry는 열람자, save\_entry는 작성자, joined\_date는 승인되는 멤버 기준). 앱은 실행·포그라운드 복귀마다 timezone을 갱신한다. save\_entry는 앱이 보낸 오늘이 서버 계산값과 하루 넘게 다르면 device\_date\_invalid로 거부한다. 앱 잠금 PIN은 서버에 저장하지 않는다.
+날짜 계산: 서버 함수의 '오늘'은 그 사용자의 user\_settings.timezone으로 계산한다(can\_view\_entry는 열람자, save\_entry는 작성자, joined\_date는 승인되는 멤버 기준). 앱은 실행·포그라운드 복귀마다 timezone을 갱신한다. save\_entry는 앱이 보낸 오늘이 서버 계산값과 하루 넘게 다르면 device\_date\_invalid로 거부한다. 앱 잠금 PIN은 서버에 저장하지 않는다. 서버는 그 기기의 푸시 미리보기를 가릴지(push\_tokens.masked)만 안다.
 
 ### 접근 정책 (RLS)
 
