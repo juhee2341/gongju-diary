@@ -1,7 +1,7 @@
 /**
  * [D2] 댓글: "댓글 {N}" + 오래된 순 목록(아바타·닉네임·내용·시간), "이전 댓글 보기",
  * 입력(0/100, 보내기). 길게 누르기: 내 댓글이거나 내 일기에 달린 댓글이면 삭제
- * TODO(10단계 #9) 남의 댓글 길게 누르기 → 신고·차단
+ * 남의 댓글은 길게 누르면 신고·차단(내 일기에 달린 댓글이면 삭제도)
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +12,7 @@ import { COMMENT_MAX_CHARS, MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
 import type { MemberPreview } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
+import { SafetySheet, type SafetyTarget } from '@/features/safety/SafetySheet';
 import { useOnline } from '@/hooks/useOnline';
 import { confirm } from '@/lib/confirm';
 import { formatTime } from '@/lib/date';
@@ -21,9 +22,9 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
 import { addComment, deleteComment, useComments, useInvalidateReactions } from './reactions';
 
-type Props = { entryId: string; entryAuthorId: string; myId: string | null; members: MemberPreview[] };
+type Props = { entryId: string; entryAuthorId: string; myId: string | null; members: MemberPreview[]; onBlocked: () => void };
 
-export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
+export function Comments({ entryId, entryAuthorId, myId, members, onBlocked }: Props) {
   const { colors } = useTheme();
   const toast = useToast();
   const online = useOnline();
@@ -31,6 +32,7 @@ export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
   const invalidate = useInvalidateReactions();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
 
   const all = (q.data?.pages.flat() ?? []).slice().reverse();
   const count = graphemeLength(normalizeSingleLine(text));
@@ -49,6 +51,7 @@ export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
   };
 
   const remove = async (id: string) => {
+    setSafety(null);
     if (!(await confirm({ title: ko.entry.deleteCommentTitle, ok: ko.entry.delete, destructive: true }))) return;
     try {
       await deleteComment(id);
@@ -69,12 +72,18 @@ export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
       {all.length === 0 && !q.isLoading && <Text style={{ color: colors.textSub }}>{ko.entry.firstComment}</Text>}
       {all.map((c) => {
         const author = members.find((m) => m.user_id === c.author_id);
-        const canDelete = c.author_id === myId || entryAuthorId === myId;
+        const isMine = c.author_id === myId;
+        const openMenu = () =>
+          isMine
+            ? void remove(c.id)
+            : setSafety({ type: 'comment', id: c.id, authorId: c.author_id, nickname: author?.nickname ?? ko.common.leftAuthor });
         return (
           <Pressable
             key={c.id}
-            onLongPress={canDelete ? () => void remove(c.id) : undefined}
-            accessibilityHint={canDelete ? ko.entry.deleteComment : undefined}
+            onLongPress={openMenu}
+            accessibilityHint={isMine ? ko.entry.deleteComment : ko.safety.commentMenu}
+            accessibilityActions={[{ name: 'longpress' }]}
+            onAccessibilityAction={openMenu}
             style={styles.comment}
           >
             <MemberAvatar member={author} size={28} />
@@ -88,6 +97,14 @@ export function Comments({ entryId, entryAuthorId, myId, members }: Props) {
           </Pressable>
         );
       })}
+
+      <SafetySheet
+        target={safety}
+        onClose={() => setSafety(null)}
+        onReported={() => void invalidate(entryId)}
+        onBlocked={onBlocked}
+        onDelete={entryAuthorId === myId && safety ? () => void remove(safety.id) : undefined}
+      />
 
       <View style={[styles.inputRow, { borderColor: colors.line, backgroundColor: colors.surface }]}>
         <TextInput

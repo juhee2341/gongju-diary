@@ -2,7 +2,6 @@
  * [B3] 초대 코드로 참여
  * 6칸 코드 입력(대문자 자동 변환, 붙여넣기 시 6칸 분배) → 찾기 → 미리보기 → 참여 요청 → B4
  * params: code(딥링크 gongju://join/{코드})
- * TODO(8단계 #7) 처음이면 알림 권한 요청
  * TODO(11단계 #10) 첫 실행 딥링크: A1~A4를 마친 뒤 B3로 이어서 열기
  */
 import * as Clipboard from 'expo-clipboard';

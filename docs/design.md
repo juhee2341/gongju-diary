@@ -126,6 +126,7 @@ design.md 규격이 코드 어디에 있는지. 화면 작업 때 여기 있는 
 | 하단 탭·표시 규칙·알림 배지 | `src/components/TabBar.tsx` (`isTabBarVisible`) |
 | 스위치(52×30, 손잡이 하트) | `src/components/Switch.tsx` |
 | 라디오·세그먼트·처리 중 덮개 | `Radio.tsx`, `Segment.tsx`, `BusyOverlay.tsx` |
+| PIN 입력(하트 4칸 + 키패드 72 원) | `src/components/PinPad.tsx` |
 | 바텀시트·토스트·오프라인 배너 | `BottomSheet.tsx`, `Toast.tsx`, `OfflineBanner.tsx` |
 | 아바타 | `src/components/AvatarView.tsx` |
 | 줄무늬 배경·레이스 메달 | `Stripes.tsx`, `LaceMedal.tsx` |

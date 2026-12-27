@@ -1,6 +1,6 @@
 /**
  * 기기 저장소(AsyncStorage). 서버로 보내지 않는 값만 둔다.
- * PIN 해시·실패 횟수는 secure store(10단계, src/features/lock)에 둔다.
+ * PIN 해시·실패 횟수는 secure store(src/features/lock/store.ts)에 둔다.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

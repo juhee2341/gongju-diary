@@ -6,6 +6,8 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ko } from '@/copy/ko';
+import { withoutLock } from '@/features/lock/external';
+import { lockStore } from '@/features/lock/store';
 import { registerPushToken } from './api';
 
 export const pushSupported = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -34,7 +36,7 @@ export async function getPermission(): Promise<PermissionState> {
 /** 시스템 팝업. 이미 정해졌으면 팝업 없이 현재 상태를 돌려준다 */
 export async function requestPermission(): Promise<PermissionState> {
   if (!pushSupported) return 'denied';
-  const p = await Notifications.requestPermissionsAsync();
+  const p = await withoutLock(() => Notifications.requestPermissionsAsync());
   return p.granted ? 'granted' : 'denied';
 }
 
@@ -58,7 +60,8 @@ export async function registerDevice(): Promise<void> {
     return;
   }
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
-  await registerPushToken(token, Platform.OS as 'ios' | 'android');
+  await lockStore.load();
+  await registerPushToken(token, Platform.OS as 'ios' | 'android', lockStore.get().enabled);
 }
 
 export async function setAppBadge(count: number): Promise<void> {

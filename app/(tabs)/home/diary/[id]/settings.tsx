@@ -20,7 +20,7 @@ import {
 } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
 import { containsBannedWord, useBannedWords } from '@/features/auth/useAppConfig';
-import {
+import { useAllMembers,
   useConvertToShared,
   useDiary,
   useRegenerateCode,
@@ -58,6 +58,7 @@ export default function DiarySettings() {
   const convert = useConvertToShared(id);
   const flags = useSetMemberFlags();
 
+  const allMembers = useAllMembers([id]);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editCover, setEditCover] = useState<CoverColorKey>('cover_1');
@@ -68,7 +69,7 @@ export default function DiarySettings() {
   if (!diary) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
 
   const isOwner = diary.role === 'owner';
-  const owner = diary.members.find((m) => m.role === 'owner');
+  const owner = allMembers.of(id).find((m) => m.role === 'owner');
 
   const fail = (e: unknown) => {
     const code = e instanceof AppError ? e.code : 'network';
@@ -167,7 +168,7 @@ export default function DiarySettings() {
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <SheetRow label={ko.diarySettings.mode} value={diary.is_shared ? ko.diary.shared : ko.diary.solo} />
         <SheetRow label={ko.diarySettings.createdDate} value={formatFullDate(diary.created_date)} />
-        <SheetRow label={ko.diarySettings.owner} value={owner?.nickname ?? ko.common.leftAuthor} />
+        <SheetRow label={ko.diarySettings.owner} value={owner?.nickname ?? ''} />
       </View>
 
       {diary.is_shared && (

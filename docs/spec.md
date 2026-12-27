@@ -31,6 +31,7 @@
 | DIARY\_NAME\_LEN | 1\~20자 | B2, E1 |
 | ENTRY\_MAX\_CHARS | 300자 | D1 |
 | COMMENT\_MAX\_CHARS | 100자 | D2 |
+| REPORT\_MEMO\_MAX | 신고 메모 200자(기타를 골랐을 때, 선택 입력) | D2 |
 | MAX\_PHOTOS | 3장 | D1 |
 | PHOTO\_SIZE | 긴 변 1080px, JPEG 품질 0.7, 목표 200KB, EXIF(위치 정보 포함) 제거 | D1 |
 | THUMB\_SIZE | 긴 변 400px, 정사각 중앙 크롭 | C4, D1 |
@@ -44,12 +45,13 @@
 | PIN\_LEN | 숫자 4자리 | A2, G2 |
 | PIN\_FAIL\_LIMIT | 5회 실패마다 대기, 30초에서 시작해 2배씩, 최대 10분 | A2 |
 | LOCK\_DELAY | 즉시 / 1분 / 5분 (기본 즉시) | G2 |
+| LOCK\_EXTERNAL\_MAX | 5분(앱 안에서 연 시스템 화면을 다녀올 때 잠그지 않는 최대 시간) | G2 |
 | DRAFT\_INTERVAL | 5초마다 기기에 임시저장 | D1 |
 | COMMENT\_PAGE | 20개씩 불러오기 | D2 |
 | NOTI\_RETENTION | 알림 30일 보관 | F1 |
 | REMINDER\_DEFAULT | 21:00 | G3 |
 | ORPHAN\_CLEANUP | 일기와 연결 안 된 사진 24시간 뒤 삭제 | 서버 |
-| KEEPALIVE | 3일마다 서버 핑 | 서버 |
+| KEEPALIVE | 매일 서버 핑 | 서버 |
 | REQUEST\_TIMEOUT | 10초 | 공통 |
 | LINK\_NUDGE | 미연결 + 일기 3편 이상이면 표시, 닫으면 30일 숨김 | B1 |
 | NOTI\_PAGE | 30개씩 불러오기 | F1 |
@@ -416,6 +418,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | token | text | PK | Expo 푸시 토큰 |
 | user\_id | uuid | FK profiles on delete cascade | 기기 여러 대 가능 |
 | platform | text | 'ios' / 'android' |  |
+| masked | boolean | 기본 false | 앱 잠금을 켠 기기. 푸시 미리보기를 "새 소식이 있어요"로 보낸다(G2) |
 | updated\_at | timestamptz |  | 발송 실패 토큰은 삭제 |
 
 ### blocks, reports, app\_config
@@ -431,7 +434,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 
 | 버킷 | 경로 | 접근 |
 | --- | --- | --- |
-| avatars | {user\_id}.jpg (AVATAR\_SIZE) | 로그인 사용자 읽기, 본인만 쓰기 |
+| avatars | {user\_id}.jpg (AVATAR\_SIZE) | 본인, 같은 일기장 멤버, 대기 중인 참여 요청 상대(주인 ↔ 요청자)만 읽기. 본인만 쓰기 |
 | entry-photos | {diary\_id}/{entry\_id}/{1\~3}.jpg, {1\~3}\_thumb.jpg | 열람 규칙을 통과한 사람만 읽기, 작성자만 쓰기 |
 
 ### 서버 함수
@@ -451,6 +454,8 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 
 leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 사용자 토큰으로 같은 이름의 SQL 함수를 부른다. DB 삭제는 SQL 함수 안에서 한 트랜잭션으로 끝나고, 사진은 커밋 뒤 Edge Function이 지운다. 계정을 삭제하면 다른 사람의 알림에 남은 닉네임·댓글 사본도 지워 "떠난 공주"로 표시한다.
 
+차단·신고는 block\_user, my\_blocks, report\_target RPC로 하고 해제는 blocks 행을 지운다. 차단 여부를 묻는 함수는 API로 부를 수 없는 private 스키마에 두어 차단당한 사람이 알아낼 수 없게 한다. my\_diaries의 members와 today\_count에는 차단 관계인 사람이 빠지고, 정원·위임·멤버 관리(E1, E2, E3, G4)는 member\_count와 diary\_member\_list(전체 멤버)를 쓴다.
+
 ### 스케줄 작업
 
 | 작업 | 주기 | 하는 일 |
@@ -458,7 +463,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 | reminder | 30분마다(pg\_cron) | timezone 기준 reminder\_time이 된 사용자 중 오늘 안 쓴 함께 쓰기 일기장이 있으면 1회 발송 |
 | expire\_requests | 매일 | 30일 지난 대기 요청 expired 처리 |
 | purge | 매일 | 30일 지난 알림(purge\_daily), 고아 사진 정리(purge\_photos Edge Function) |
-| keepalive | 3일 | GitHub Actions에서 핑 |
+| keepalive | 매일 | GitHub Actions에서 핑 |
 | purge\_anonymous | 매일 | 프로필 없이 7일 지난 익명 계정 삭제(가입만 하고 떠난 계정, 남용 대비) |
 | owner\_claims | 매일 | 7일 지난 pending 요청을 승인 처리해 주인 위임(owner\_transferred 발송) |
 
@@ -472,7 +477,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 4. diary\_members 삭제, member\_history 기록
 5. 커밋 후 Storage에서 그 사람 일기 사진 삭제(실패하면 purge 작업이 정리)
 
-날짜 계산: 서버 함수의 '오늘'은 그 사용자의 user\_settings.timezone으로 계산한다(can\_view\_entry는 열람자, save\_entry는 작성자, joined\_date는 승인되는 멤버 기준). 앱은 실행·포그라운드 복귀마다 timezone을 갱신한다. save\_entry는 앱이 보낸 오늘이 서버 계산값과 하루 넘게 다르면 device\_date\_invalid로 거부한다. 앱 잠금 PIN은 서버에 저장하지 않는다.
+날짜 계산: 서버 함수의 '오늘'은 그 사용자의 user\_settings.timezone으로 계산한다(can\_view\_entry는 열람자, save\_entry는 작성자, joined\_date는 승인되는 멤버 기준). 앱은 실행·포그라운드 복귀마다 timezone을 갱신한다. save\_entry는 앱이 보낸 오늘이 서버 계산값과 하루 넘게 다르면 device\_date\_invalid로 거부한다. 앱 잠금 PIN은 서버에 저장하지 않는다. 서버는 그 기기의 푸시 미리보기를 가릴지(push\_tokens.masked)만 안다.
 
 ### 접근 정책 (RLS)
 
@@ -480,7 +485,7 @@ leave\_diary·remove\_member·delete\_diary·delete\_account Edge Function은 �
 
 | 테이블 | 읽기 | 쓰기 |
 | --- | --- | --- |
-| profiles | 본인 + 같은 일기장 멤버(차단 관계 제외) | 본인 행만 수정 |
+| profiles | 본인 + 같은 일기장 멤버(차단 관계 제외). 닉네임·아바타·주 시작 요일만, 접속 시각·약관·정지 상태는 읽을 수 없음 | 본인 행만 수정 |
 | diaries | 멤버 | 생성은 create\_diary, 수정은 주인 |
 | diary\_members | 같은 일기장 멤버 | RPC로만. muted·pinned는 본인 행만 수정 |
 | join\_requests | 요청자 본인, 그 일기장 주인 | RPC로만. 요청자는 cancel만 |

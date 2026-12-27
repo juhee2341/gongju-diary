@@ -1,7 +1,7 @@
 /**
  * [C1] 오늘 현황 카드: 먼저 쓴 멤버 아바타 + "오늘 {N}명이 썼어요" / "내 일기를 쓰면 바로 열려요" + 자물쇠. 탭 → D1(오늘)
  * 함께 쓰기 + 내가 오늘 안 씀 + 다른 멤버 1명 이상 썼을 때만. 감정·내용은 보여주지 않는다(작성자·날짜만 쓰는 meta).
- * 차단 관계 제외는 서버 meta가 맡는다(10단계 #9에서 차단 연결)
+ * 차단 관계 제외는 서버 meta가 맡는다
  */
 import { Pressable, StyleSheet, View } from 'react-native';
 import { hardShadow } from '@/components/Card';

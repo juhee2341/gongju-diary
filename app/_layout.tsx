@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ToastProvider } from '@/components/Toast';
+import { LockGate } from '@/features/lock/LockGate';
 import { NotificationProvider } from '@/features/notification/NotificationProvider';
 import { queryClient } from '@/lib/query';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -31,6 +32,7 @@ function RootStack() {
         <Stack.Screen name="join/[code]" options={{ animation: 'none' }} />
       </Stack>
       <OfflineBanner />
+      <LockGate />
     </>
   );
 }

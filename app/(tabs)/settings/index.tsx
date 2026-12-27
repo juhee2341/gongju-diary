@@ -1,4 +1,4 @@
-/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택과 알림 설정(G3)·계정 삭제(G4) 진입만 먼저 둔다 */
+/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택과 G2·G3·G4 진입만 먼저 둔다 */
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SheetRow } from '@/components/SheetRow';
@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MIN_TOUCH } from '@/constants/policy';
 import { ko } from '@/copy/ko';
+import { useLock } from '@/features/lock/store';
 import type { ThemeMode } from '@/lib/device';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fontSize, radius, spacing } from '@/theme/tokens';
@@ -15,6 +16,7 @@ const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 export default function Settings() {
   const { colors, mode, setMode } = useTheme();
   const router = useRouter();
+  const lock = useLock();
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
       <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
@@ -35,7 +37,9 @@ export default function Settings() {
         ))}
       </View>
       <View style={styles.rows}>
+        <SheetRow label={ko.appLock.title} value={lock.enabled ? ko.appLock.on : ko.appLock.off} chevron onPress={() => router.push('/settings/app-lock')} />
         <SheetRow label={ko.settings.notifications} chevron onPress={() => router.push('/settings/notifications')} />
+        <SheetRow label={ko.safety.listTitle} chevron onPress={() => router.push('/settings/blocked')} />
         <SheetRow label={ko.deleteAccount.title} danger onPress={() => router.push('/settings/delete-account')} />
       </View>
       <Text style={[styles.note, { color: colors.textSub }]}>{ko.settings.placeholder}</Text>

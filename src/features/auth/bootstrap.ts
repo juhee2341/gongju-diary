@@ -3,7 +3,7 @@
  * 1. app_config.min_version 확인(실패하면 건너뜀)
  * 2. 세션 확인 → 없으면 익명 계정 생성
  * 3. timezone·last_seen_at 갱신(touch_session) + 정지·약관 버전 확인
- * 4. 앱 잠금(A2)은 10단계에서 연결
+ * 4. 앱 잠금(A2)은 LockGate가 A1 다음 화면을 덮는다. 여기서는 잠금 상태를 다 읽을 때까지 기다린다
  * 5. 온보딩 미완료 → A3, 프로필 없음 → A4, 그 외 → B1
  */
 import NetInfo from '@react-native-community/netinfo';
@@ -11,6 +11,7 @@ import Constants from 'expo-constants';
 import { TERMS_VERSION } from '@/constants/policy';
 import type { ErrorCode } from '@/copy/ko';
 import { deviceTimezone } from '@/lib/date';
+import { lockStore } from '@/features/lock/store';
 import { deviceStore } from '@/lib/device';
 import { AppError, rpc, supabase, toErrorCode } from '@/lib/supabase';
 import { compareVersions } from '@/lib/version';
@@ -36,6 +37,7 @@ async function isForceUpdate(): Promise<boolean> {
 }
 
 export async function bootstrap(): Promise<BootResult> {
+  await lockStore.load();
   const net = await NetInfo.fetch();
   const online = net.isConnected !== false;
 

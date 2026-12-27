@@ -1,8 +1,8 @@
 /**
  * 계정이 사라진 뒤 기기 초기화 — screens.md G4 '계정 삭제'.
- * 세션, 임시저장·온보딩·동의 기록, 화면 캐시, 앱 아이콘 배지를 지운다. 다음은 A1부터.
- * TODO(10단계 #9) PIN(secure store)도 함께 지운다
+ * 세션, 앱 잠금 PIN, 임시저장·온보딩·동의 기록, 화면 캐시, 앱 아이콘 배지를 지운다. 다음은 A1부터.
  */
+import { lockStore } from '@/features/lock/store';
 import { setAppBadge } from '@/features/notification/device';
 import { deviceStore } from '@/lib/device';
 import { queryClient } from '@/lib/query';
@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 
 export async function resetDevice(): Promise<void> {
   await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  await lockStore.clear();
   await deviceStore.clearAll();
   queryClient.clear();
   await setAppBadge(0);

@@ -1,7 +1,7 @@
 /**
  * [E2] 멤버 관리
  * (주인) 참여 요청 섹션: 승인/거절, "이전 멤버" 칩 / 멤버 목록(아바타 순서 규칙) / (주인) 내보내기
- * TODO(10단계 #9) 차단한 사용자 승인 시 "차단을 풀고 승인할까요?"
+ * 차단한 멤버도 여기에는 보인다(같은 일기장에 남아 있고, 주인이 내보낼 수 있어야 한다)
  */
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -13,10 +13,11 @@ import { SheetRow } from '@/components/SheetRow';
 import { useToast } from '@/components/Toast';
 import { DAY_AVATAR_SIZE, MAX_MEMBERS, MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
-import { useDiary, type MemberPreview } from '@/features/diary/api';
+import { useAllMembers, useDiary, type MemberPreview } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
 import { leaveMissingDiary, useMissingDiary } from '@/features/diary/useMissingDiary';
-import { decideRequest, removeMember, useIncomingRequests, useInvalidateSharing } from '@/features/sharing/api';
+import { decideRequest, removeMember, useIncomingRequests, useInvalidateSharing, type IncomingRequest } from '@/features/sharing/api';
+import { unblockUser } from '@/features/safety/api';
 import { useMyUserId } from '@/hooks/useMyUserId';
 import { useToday } from '@/hooks/useToday';
 import { confirm } from '@/lib/confirm';
@@ -35,6 +36,7 @@ export default function Members() {
   const { diary, missing, refetch, isRefetching } = useDiary(id);
   useMissingDiary(missing);
   const isOwner = diary?.role === 'owner';
+  const allMembers = useAllMembers([id]);
   const incoming = useIncomingRequests(id, isOwner);
   const invalidate = useInvalidateSharing();
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,10 +51,13 @@ export default function Members() {
     toast(code === 'request_closed' ? ko.members.canceledRequest : errorCopy[code]);
   };
 
-  const decide = async (requestId: string, approve: boolean) => {
-    setBusy(requestId);
+  const decide = async (r: IncomingRequest, approve: boolean) => {
+    const unblock = approve && r.blocked;
+    if (unblock && !(await confirm({ title: ko.safety.approveTitle, message: ko.safety.unblockDesc, ok: ko.safety.approveOk }))) return;
+    setBusy(r.id);
     try {
-      await decideRequest(requestId, approve);
+      if (unblock) await unblockUser(r.user_id);
+      await decideRequest(r.id, approve);
     } catch (e) {
       fail(e);
     } finally {
@@ -92,6 +97,7 @@ export default function Members() {
           refreshing={isRefetching || incoming.isRefetching}
           onRefresh={() => {
             void refetch();
+            void allMembers.refetch();
             void incoming.refetch();
           }}
           tintColor={colors.primary}
@@ -120,8 +126,8 @@ export default function Members() {
                   {r.blocked && <Text style={[styles.chip, { color: colors.danger, borderColor: colors.danger }]}>{ko.members.blockedUser}</Text>}
                 </View>
               </View>
-              <Button label={ko.members.reject} variant="text" onPress={() => void decide(r.id, false)} disabled={busy === r.id} />
-              <Button label={ko.members.approve} onPress={() => void decide(r.id, true)} disabled={full} loading={busy === r.id} style={styles.approve} />
+              <Button label={ko.members.reject} variant="text" onPress={() => void decide(r, false)} disabled={busy === r.id} />
+              <Button label={ko.members.approve} onPress={() => void decide(r, true)} disabled={full} loading={busy === r.id} style={styles.approve} />
             </View>
           ))}
         </View>
@@ -129,7 +135,7 @@ export default function Members() {
 
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{fill(ko.members.membersSection, { N: diary.member_count, MAX: MAX_MEMBERS })}</Text>
-        {diary.members.map((m) => (
+        {allMembers.of(id).map((m) => (
           <View key={m.user_id} style={[styles.row, { backgroundColor: colors.surface }]}>
             <MemberAvatar member={m} size={DAY_AVATAR_SIZE} />
             <View style={styles.body}>

@@ -1,6 +1,5 @@
 /**
  * [B2] 일기장 만들기
- * TODO(8단계) 함께 쓰기를 처음 만들면 공통 규칙의 알림 권한 요청
  */
 import { router } from 'expo-router';
 import { useState } from 'react';

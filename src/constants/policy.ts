@@ -19,6 +19,9 @@ export const ENTRY_MAX_CHARS = 300;
 /** [D1] 사진이 없을 때 본문 최소 글자 수 */
 export const ENTRY_MIN_CHARS = 5;
 
+/** [D2] 신고 메모 최대 글자 수 */
+export const REPORT_MEMO_MAX = 200;
+
 /** [D2] 댓글 최대 글자 수 */
 export const COMMENT_MAX_CHARS = 100;
 
@@ -78,6 +81,8 @@ export const PIN_FAIL_LIMIT = {
 /** [G2] 잠금 시점(초). 기본 즉시 */
 export const LOCK_DELAY_OPTIONS = [0, 60, 300] as const;
 export const LOCK_DELAY_DEFAULT = 0;
+/** [G2] 앱 안에서 연 시스템 화면(사진 선택 등)을 다녀올 때 잠그지 않는 최대 시간(초) */
+export const LOCK_EXTERNAL_MAX = 300;
 
 /** [D1] 임시저장 주기(ms) */
 export const DRAFT_INTERVAL_MS = 5_000;

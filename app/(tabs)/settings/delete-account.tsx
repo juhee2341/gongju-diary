@@ -1,4 +1,4 @@
-/** [G4] 계정 삭제 — screens.md 'G4', 시안 design/screens/G4-Delete.png. 차단 목록은 10단계(#9) */
+/** [G4] 계정 삭제 — screens.md 'G4', 시안 design/screens/G4-Delete.png (차단 목록은 blocked.tsx) */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -14,7 +14,7 @@ import { useToast } from '@/components/Toast';
 import { MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
 import { isAccountGone, resetDevice } from '@/features/auth/resetDevice';
-import { useMyDiaries } from '@/features/diary/api';
+import { useAllMembers, useMyDiaries } from '@/features/diary/api';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
 import { deleteAccount, errorCodeOf, useInvalidateMembership } from '@/features/leave/api';
 import { needsChoice, toOwnerChoices, type Choice } from '@/features/leave/rules';
@@ -44,7 +44,9 @@ export default function DeleteAccount() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const owned = (diaries.data ?? []).filter(needsChoice);
+  const mine = (diaries.data ?? []).filter(needsChoice);
+  const all = useAllMembers(mine.map((d) => d.id));
+  const owned = mine.map((d) => ({ ...d, members: all.of(d.id) }));
   const payload = diaries.isSuccess ? toOwnerChoices(owned, choices) : null;
   const ready = payload !== null && typed.trim() === ko.deleteAccount.confirmWord;
 

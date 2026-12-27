@@ -104,7 +104,7 @@ describe('[B2] create_diary', () => {
 describe('[A3] agree_terms', () => {
   it('RPC로만 약관 버전 갱신', async () => {
     await as(A, `select agree_terms('2027-01-01')`);
-    expect(await as(A, `select terms_version from profiles where id='${A}'`)).toEqual([{ terms_version: '2027-01-01' }]);
+    expect(await as(A, `select terms_version from touch_session('Asia/Seoul')`)).toEqual([{ terms_version: '2027-01-01' }]);
     await expect(as(A, `update profiles set terms_version='x' where id='${A}'`)).rejects.toThrow(/permission denied/);
   });
 });
@@ -955,5 +955,234 @@ describe('[E1][E3][G4] 탈퇴·위임·계정 삭제 — 9단계 (T9, T10, T22, 
       update auth.users set created_at = now() - interval '8 days' where id='${M}'; select purge_anonymous()`);
     expect(await count(`auth.users where id in ('${u(60)}', '${u(61)}', '${u(62)}', '${M}')`)).toBe(3);
     expect(await count(`auth.users where id = '${u(60)}'`)).toBe(0);
+  });
+});
+
+describe('[D2][E2][G4] 신고·차단 — 10단계 (T11, T12, T26, T30)', () => {
+  const u = (n: number) => `bbbbbbbb-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+  const [O, M, K, X] = [u(1), u(2), u(3), u(4)]; // 주인, 멤버, 멤버, 바깥 사람
+  let seq = 0;
+  let diary = '';
+  let code = '';
+  const one = async <T,>(uid: string, sql: string) => (await as<{ v: T }>(uid, sql))[0]!.v;
+  const write = async (uid: string, photo = false) => {
+    const id = `00000000-0000-4000-8000-0000000010${String(++seq).padStart(2, '0')}`;
+    const t = `public.user_today('${uid}')`;
+    const paths = photo ? `array['${diary}/${id}/1.jpg']` : `'{}'::text[]`;
+    await as(uid, `select save_entry('${id}'::uuid, '${diary}'::uuid, ${t}, 'happy', '차단 테스트 일기', ${paths}, ${t})`);
+    return id;
+  };
+  const comment = async (uid: string, entry: string, text: string) => {
+    await db.exec(`update comments set created_at = created_at - interval '10 seconds'`);
+    const [c] = await as<{ id: string }>(uid, `select id from add_comment('${entry}', '${text}')`);
+    return c!.id;
+  };
+  const seesEntry = (uid: string, e: string) => one<number>(uid, `select count(*)::int as v from entries where id='${e}'`);
+  const meta = (uid: string) =>
+    as<{ author_id: string; reaction_count: number; comment_count: number }>(uid,
+      `select author_id, reaction_count, comment_count from diary_entries_meta('${diary}', public.user_today('${uid}'), public.user_today('${uid}'))`);
+  const mine = async (uid: string) =>
+    (await as<{ id: string; member_count: number; today_count: number; members: Array<{ user_id: string }> }>(uid, `select * from my_diaries()`)).find((d) => d.id === diary)!;
+  let eO = '', eM = '', eK = '', cM = '', cK = '';
+
+  beforeAll(async () => {
+    for (const [i, id] of [O, M, K, X].entries()) {
+      await db.exec(`insert into auth.users values ('${id}')`);
+      await as(id, completeProfile(`차단${i}`, 'Asia/Seoul'));
+    }
+    diary = (await as<{ id: string }>(O, `select create_diary('차단 일기장', 'cover_2', true, 3::smallint) as id`))[0]!.id;
+    code = await one(O, `select invite_code as v from diaries where id='${diary}'`);
+    await db.exec(`insert into diary_members (diary_id, user_id, role, joined_date) values
+      ('${diary}', '${M}', 'member', public.user_today('${M}')), ('${diary}', '${K}', 'member', public.user_today('${K}'))`);
+    [eO, eM, eK] = [await write(O), await write(M, true), await write(K)];
+    await db.exec(`insert into storage.objects (bucket_id, name) values ('entry-photos', '${diary}/${eM}/1.jpg')`);
+    cM = await comment(M, eK, 'M의 댓글');
+    cK = await comment(K, eO, 'K의 댓글');
+    await as(M, `select set_reaction('${eK}', 'heart')`);
+    await as(O, `select set_reaction('${eK}', 'crown')`);
+    await as(M, `select set_reaction('${eO}', 'heart')`);
+    await as(K, `select set_reaction('${eO}', 'heart')`);
+  });
+
+  it('T11 차단하면 서로의 일기·사진·댓글·리액션·알림·프로필이 안 보이고, 제3자는 그대로', async () => {
+    expect(await seesEntry(O, eM)).toBe(1);
+    await as(O, `select block_user('${M}')`);
+    await as(O, `select block_user('${M}')`); // 두 번 눌러도 그대로
+
+    for (const [me, other, otherEntry] of [[O, M, eM], [M, O, eO]] as const) {
+      expect(await seesEntry(me, otherEntry)).toBe(0);
+      expect(await as(me, `select entry_status('${otherEntry}') as v`)).toEqual([{ v: { status: 'missing' } }]);
+      expect((await meta(me)).map((r) => r.author_id)).not.toContain(other);
+      expect(await as(me, `select id from profiles where id='${other}'`)).toEqual([]);
+      const d = await mine(me);
+      expect(d.members.map((x) => x.user_id)).not.toContain(other);
+      expect([d.member_count, d.today_count]).toEqual([3, 2]); // 같은 일기장에는 남고, 작성 수에서만 빠진다
+      expect(await one<number>(me, `select count(*)::int as v from notifications where actor_id='${other}'`)).toBe(0);
+      expect(await as(me, `select id from my_notifications() where actor_id='${other}'`)).toEqual([]);
+      await expect(as(me, `select add_comment('${otherEntry}', '안녕')`)).rejects.toThrow('entry_not_found');
+      await expect(as(me, `select set_reaction('${otherEntry}', 'hug')`)).rejects.toThrow('entry_not_found');
+    }
+    expect(await one<number>(O, `select count(*)::int as v from storage.objects where name='${diary}/${eM}/1.jpg'`)).toBe(0);
+    expect(await one<number>(K, `select count(*)::int as v from storage.objects where name='${diary}/${eM}/1.jpg'`)).toBe(1);
+
+    // 제3자(K)의 일기: 차단한 사람의 댓글·리액션만 빠지고 수도 맞는다
+    expect(await as(O, `select id from comments where entry_id='${eK}'`)).toEqual([]);
+    expect((await meta(O)).find((r) => r.author_id === K)).toMatchObject({ reaction_count: 1, comment_count: 0 });
+    expect((await meta(K)).find((r) => r.author_id === K)).toMatchObject({ reaction_count: 2, comment_count: 1 });
+    expect((await meta(K)).length).toBe(3);
+  });
+
+  it('차단당한 쪽은 차단 사실을 알 수 없고, 본인 차단 목록만 보인다', async () => {
+    expect(await as(M, `select * from blocks`)).toEqual([]);
+    expect(await as(M, `select * from my_blocks()`)).toEqual([]);
+    expect(await as<{ user_id: string }>(O, `select user_id, nickname from my_blocks()`)).toEqual([{ user_id: M, nickname: '차단1' }]);
+    // 멤버 관리(E2)에는 서로 그대로 보인다
+    for (const who of [O, M]) expect((await as(who, `select user_id from diary_member_list(array['${diary}']::uuid[])`)).length).toBe(3);
+    expect(await as(X, `select user_id from diary_member_list(array['${diary}']::uuid[])`)).toEqual([]);
+    await expect(as(M, `select entry_viewable('${O}', '${diary}', current_date, '${M}')`)).rejects.toThrow(/permission denied/);
+    await expect(as(M, `insert into blocks (blocker_id, blocked_id) values ('${O}', '${K}')`)).rejects.toThrow();
+    await expect(as(O, `select block_user('${O}')`)).rejects.toThrow('not_member');
+    await expect(as(O, `select block_user('${X}')`)).rejects.toThrow('not_member');
+  });
+
+  it('차단 관계인 사람의 행동으로는 알림이 생기지 않고, 리액션 묶음에도 더해지지 않는다', async () => {
+    const total = async (uid: string) =>
+      (await db.query<{ n: number }>(`select count(*)::int as n from notifications where user_id='${uid}'`)).rows[0]!.n;
+    const [o, m, k] = [await total(O), await total(M), await total(K)];
+    await as(M, `delete from entries where id='${eM}'`);
+    eM = await write(M);
+    expect([await total(O), await total(M), await total(K)]).toEqual([o, m, k + 1]);
+    // 남아 있던 묶음(M, K)에서 M은 수에서 빠진다
+    const [r] = await as<{ actor_count: number }>(O, `select actor_count from my_notifications() where type='reaction_created' and entry_id='${eO}'`);
+    expect(r).toEqual({ actor_count: 1 });
+  });
+
+  it('[B3] 차단 관계인 주인의 일기장 코드는 없는 코드와 같고, 이미 멤버면 그대로', async () => {
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${X}')`);
+    expect(await one(X, `select find_diary_by_code('${code}') as v`)).toEqual(await one(X, `select find_diary_by_code('ZZZZZZ') as v`));
+    await db.exec(`delete from blocks where blocked_id='${X}'`);
+    expect(await one<{ status: string }>(M, `select find_diary_by_code('${code}') as v`)).toMatchObject({ status: 'already_member' });
+  });
+
+  it('[E2] 차단한 사람의 참여 요청에 blocked 표시(차단한 본인에게만)', async () => {
+    await as(X, `select request_join('${code}')`);
+    const req = () => as<{ blocked: boolean }>(O, `select blocked from diary_join_requests('${diary}')`);
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${X}', '${O}')`);
+    expect(await req()).toEqual([{ blocked: false }]);
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${X}')`);
+    expect(await req()).toEqual([{ blocked: true }]);
+    await db.exec(`delete from blocks where '${X}' in (blocker_id, blocked_id)`);
+  });
+
+  it('[G4] 차단 해제는 차단한 사람만, 해제하면 다시 보인다', async () => {
+    await as(M, `delete from blocks where blocked_id='${M}'`);
+    expect(await seesEntry(O, eM)).toBe(0);
+    await as(O, `delete from blocks where blocked_id='${M}'`);
+    expect(await seesEntry(O, eM)).toBe(1);
+    expect(await seesEntry(M, eO)).toBe(1);
+  });
+
+  it('T12 신고한 일기·댓글은 신고한 사람에게만 숨고, 중복 신고는 already_reported', async () => {
+    await as(O, `select report_target('entry', '${eM}', 'abuse', ' 메모 ')`);
+    expect(await as(O, `select target_id, reason, memo, status from reports`)).toEqual([{ target_id: eM, reason: 'abuse', memo: '메모', status: 'open' }]);
+    expect([await seesEntry(O, eM), await seesEntry(K, eM), await seesEntry(M, eM)]).toEqual([0, 1, 1]);
+    expect((await meta(O)).map((r) => r.author_id)).not.toContain(M);
+    expect(await as(O, `select id from notifications where entry_id='${eM}'`)).toEqual([]);
+    await expect(as(O, `select report_target('entry', '${eM}', 'spam')`)).rejects.toThrow('already_reported');
+
+    await as(O, `select report_target('comment', '${cM}', 'spam')`);
+    expect(await as(O, `select id from comments where id='${cM}'`)).toEqual([]);
+    expect((await as(K, `select id from comments where id='${cM}'`)).length).toBe(1);
+    expect((await meta(O)).find((r) => r.author_id === K)).toMatchObject({ comment_count: 0 });
+
+    // 내 글, 볼 수 없는 글, 남의 신고 조회는 안 된다
+    await expect(as(K, `select report_target('comment', '${cK}', 'etc')`)).rejects.toThrow('entry_not_found');
+    await expect(as(X, `select report_target('entry', '${eM}', 'etc')`)).rejects.toThrow('entry_not_found');
+    expect(await as(M, `select * from reports`)).toEqual([]);
+    await expect(as(O, `update reports set status='reviewed'`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('[B3] 참여 요청 함수를 직접 불러도 틀린 코드 횟수가 쌓여 10회면 잠긴다', async () => {
+    const Y = u(9);
+    await db.exec(`insert into auth.users values ('${Y}')`);
+    await as(Y, completeProfile('코드공주', 'Asia/Seoul'));
+    for (let i = 0; i < 10; i++) await as(Y, `select request_join('ZZZZZ${'ABCDEFGHJK'[i]}')`).catch(() => undefined);
+    expect(await one<{ status: string }>(Y, `select find_diary_by_code('${code}') as v`)).toMatchObject({ status: 'code_locked' });
+    expect(await one(Y, `select request_join('${code}') as v`)).toBeNull();
+  });
+
+  it('같은 일기장 멤버라도 접속 시각·정지 상태·약관 기록은 못 읽고, 로그인 전에는 판정 함수를 못 부른다', async () => {
+    expect((await as(O, `select nickname, avatar_emoji from profiles where id='${K}'`)).length).toBe(1);
+    for (const c of ['last_seen_at', 'status', 'terms_agreed_at']) {
+      await expect(as(O, `select ${c} from profiles where id='${K}'`)).rejects.toThrow(/permission denied/);
+    }
+    await db.exec('set role anon');
+    try {
+      await expect(db.query(`select is_member('${diary}', '${O}')`)).rejects.toThrow(/permission denied/);
+      await expect(db.query(`select is_active_user('${O}')`)).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.exec('reset role');
+    }
+  });
+
+  it('리액션 묶음 푸시의 "외 N명"에서도 차단한 사람은 빠진다', async () => {
+    await as(O, `select register_push_token('tok-count', 'ios')`);
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${M}')`);
+    const { rows } = await db.query<{ v: { actor_count: number } }>(
+      `select push_job(id) as v from notifications where user_id='${O}' and type='reaction_created' and entry_id='${eO}'`);
+    await db.exec(`delete from blocks where blocker_id='${O}'; delete from push_tokens where token='tok-count'`);
+    expect(rows.map((r) => r.v.actor_count)).toEqual([1]);
+  });
+
+  it('프로필 사진은 본인·같은 일기장 멤버·대기 중인 참여 요청 상대만 볼 수 있다', async () => {
+    const Z = u(10);
+    await db.exec(`insert into auth.users values ('${Z}')`);
+    await as(Z, completeProfile('사진공주', 'Asia/Seoul'));
+    await db.exec(`insert into storage.objects (bucket_id, name) select 'avatars', x || '.jpg' from unnest(array['${O}','${M}','${Z}']) x`);
+    const sees = async (me: string) =>
+      (await as<{ name: string }>(me, `select name from storage.objects where bucket_id='avatars'`)).map((r) => r.name.slice(0, -4)).sort();
+
+    expect(await sees(Z)).toEqual([Z]); // 코드를 알기 전에는 남의 사진도, 목록도 못 본다
+    expect(await sees(K)).toEqual([O, M]);
+    const req = await one<string>(Z, `select request_join('${code}') as v`);
+    expect(await sees(Z)).toEqual([O, Z]); // 주인만. 다른 멤버는 아직
+    expect(await sees(O)).toEqual([O, M, Z]);
+    expect(await sees(K)).toEqual([O, M]);
+    await as(Z, `select cancel_request('${req}')`);
+    expect([await sees(Z), await sees(O)]).toEqual([[Z], [O, M]]);
+
+    // 차단해도 멤버 목록(E2)의 사진은 그대로라 차단 사실이 드러나지 않는다
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${M}')`);
+    expect(await sees(M)).toEqual([O, M]);
+    await db.exec(`delete from blocks where blocker_id='${O}'; delete from storage.objects where bucket_id='avatars'`);
+  });
+
+  it('[G2] 앱 잠금을 켠 기기의 토큰은 masked로 나간다', async () => {
+    await as(K, `select register_push_token('tok-lock', 'ios', true)`);
+    await as(K, `select register_push_token('tok-open', 'android')`);
+    const { rows } = await db.query<{ v: { tokens: string[]; masked: string[] } }>(
+      `select push_job(id) as v from notifications where user_id='${K}' and type='entry_created' limit 1`);
+    expect(rows[0]!.v.tokens.sort()).toEqual(['tok-lock', 'tok-open']);
+    expect(rows[0]!.v.masked).toEqual(['tok-lock']);
+    await as(K, `select register_push_token('tok-lock', 'ios', false)`);
+    expect(await as(K, `select token from push_tokens where masked`)).toEqual([]);
+  });
+
+  it('T26 정지된 계정은 쓰기가 모두 막힌다', async () => {
+    await db.exec(`update profiles set status='suspended' where id='${M}'`);
+    expect(await as(M, `select status from touch_session('Asia/Seoul')`)).toEqual([{ status: 'suspended' }]);
+    const t = `public.user_today('${M}')`;
+    for (const q of [
+      `select save_entry(gen_random_uuid(), '${diary}'::uuid, ${t}, 'happy', '정지된 계정', '{}'::text[], ${t})`,
+      `select add_comment('${eK}', '정지')`, `select set_reaction('${eK}', 'hug')`,
+      `select create_diary('정지 일기장', 'cover_1', false, 7::smallint)`, `select request_join('${code}')`,
+      `select block_user('${K}')`, `select report_target('entry', '${eK}', 'etc')`, `select leave_diary('${diary}')`,
+    ]) await expect(as(M, q), q).rejects.toThrow('suspended');
+    for (const q of [
+      `update profiles set nickname='바꿈' where id='${M}' returning id`, `update user_settings set push_entry=false returning user_id`,
+      `update diary_members set muted=true where user_id='${M}' returning user_id`, `delete from entries where id='${eM}' returning id`,
+      `delete from comments where id='${cM}' returning id`,
+    ]) expect(await as(M, q), q).toEqual([]);
+    await expect(as(M, `insert into storage.objects (bucket_id, name) values ('avatars', '${M}.jpg')`)).rejects.toThrow(/row-level security/);
   });
 });

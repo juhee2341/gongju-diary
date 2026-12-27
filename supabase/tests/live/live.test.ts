@@ -78,7 +78,9 @@ describe('1단계 [A1][A4]', () => {
     expect(own.error).toBeNull();
     const other = await a.storage.from('avatars').upload(`${bId}.jpg`, JPG, { contentType: 'image/jpeg', upsert: true });
     expect(other.error?.message).toMatch(/row-level security/);
-    expect((await b.storage.from('avatars').download(`${aId}.jpg`)).error).toBeNull();
+    // 같은 일기장 멤버도, 참여 요청 상대도 아니면 못 본다
+    expect((await a.storage.from('avatars').download(`${aId}.jpg`)).error).toBeNull();
+    expect((await b.storage.from('avatars').download(`${aId}.jpg`)).error).not.toBeNull();
   });
 });
 
@@ -344,5 +346,44 @@ describe('9단계 탈퇴·삭제 [E3][G4] — T9·T10·T22 실서버(Edge Functi
     const mine = (await member.rpc('my_diaries')).data as Array<{ id: string; owner_id: string; role: string }>;
     expect(mine.find((x) => x.id === d)).toMatchObject({ owner_id: memberId, role: 'owner' });
     expect((await member.from('profiles').select('id').eq('id', ownerId)).data).toEqual([]);
+  });
+});
+
+describe('10단계 신고·차단 [D2][G4] — T11·T12 실서버', () => {
+  it('차단하면 서로 안 보이고 해제하면 다시 보인다. 신고한 일기는 신고한 사람에게만 숨는다', async () => {
+    const x = mk();
+    const y = mk();
+    await x.auth.signInAnonymously();
+    const yId = (await y.auth.signInAnonymously()).data.user!.id;
+    await x.rpc('complete_profile', profileArgs('차단공주', 'Asia/Seoul'));
+    await y.rpc('complete_profile', profileArgs('상대공주', 'Asia/Seoul'));
+    const d = (await x.rpc('create_diary', { p_name: '차단 확인', p_cover_color: 'cover_6', p_is_shared: true, p_late_window_days: 3 })).data as string;
+    const code = ((await x.rpc('my_diaries')).data as Array<{ id: string; invite_code: string }>).find((v) => v.id === d)!.invite_code;
+    await y.rpc('request_join', { p_code: code });
+    const [r] = (await x.rpc('diary_join_requests', { p_diary: d })).data as Array<{ id: string }>;
+    await x.rpc('decide_request', { p_request: r!.id, p_approve: true });
+
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+    const write = async (c: typeof x) => {
+      const id = crypto.randomUUID();
+      const args = { p_id: id, p_diary: d, p_date: today, p_emotion: 'calm', p_content: '차단 확인 일기', p_photo_paths: [], p_device_today: today };
+      expect((await c.rpc('save_entry', args)).error).toBeNull();
+      return id;
+    };
+    const [ex, ey] = [await write(x), await write(y)];
+    const sees = async (c: typeof x, id: string) => ((await c.from('entries').select('id').eq('id', id)).data ?? []).length === 1;
+    expect([await sees(x, ey), await sees(y, ex)]).toEqual([true, true]);
+
+    expect((await x.rpc('block_user', { p_user: yId })).error).toBeNull();
+    expect([await sees(x, ey), await sees(y, ex)]).toEqual([false, false]);
+    expect((await y.from('blocks').select('*')).data).toEqual([]);
+    // 차단 판정 함수는 API로 부를 수 없다
+    expect((await y.schema('private').rpc('blocked', { a: yId, b: yId })).error).not.toBeNull();
+    expect((await x.from('blocks').delete().eq('blocked_id', yId)).error).toBeNull();
+    expect(await sees(x, ey)).toBe(true);
+
+    expect((await x.rpc('report_target', { p_type: 'entry', p_target: ey, p_reason: 'spam', p_memo: '' })).error).toBeNull();
+    expect([await sees(x, ey), await sees(y, ey)]).toEqual([false, true]);
+    expect((await x.rpc('report_target', { p_type: 'entry', p_target: ey, p_reason: 'spam', p_memo: '' })).error?.message).toBe('already_reported');
   });
 });

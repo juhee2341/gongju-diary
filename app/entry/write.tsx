@@ -2,7 +2,6 @@
  * [D1] 일기 작성/수정
  * params: diaryId(필수), date(작성 모드 기본 날짜, 없으면 오늘), entryId(수정 모드),
  *         emotion(B1 오늘 카드에서 고른 감정 — 복원한 임시저장의 감정보다 우선)
- * TODO(8단계 #7) 함께 쓰기 첫 저장이면 알림 권한 요청
  */
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
@@ -41,6 +40,7 @@ import { PhotoSlots } from '@/features/entry/PhotoSlots';
 import { useMyUserId } from '@/hooks/useMyUserId';
 import { useOnline } from '@/hooks/useOnline';
 import { useToday } from '@/hooks/useToday';
+import { withoutLock } from '@/features/lock/external';
 import { confirm } from '@/lib/confirm';
 import { formatListDate, isLate, promptIndexFor, writableRange } from '@/lib/date';
 import { drafts } from '@/lib/device';
@@ -187,27 +187,29 @@ export default function WriteEntry() {
 
   const pickLibrary = async () => {
     setAddOpen(false);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const perm = await withoutLock(() => ImagePicker.requestMediaLibraryPermissionsAsync());
     if (!perm.granted) {
       return toast(ko.write.photoPermissionDenied, { label: ko.common.openSettings, onPress: () => void Linking.openSettings() });
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
-      quality: 1,
-      exif: false,
-    });
+    const res = await withoutLock(() =>
+      ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_PHOTOS - photos.length,
+        quality: 1,
+        exif: false,
+      }),
+    );
     if (!res.canceled) await addPicked(res.assets);
   };
 
   const takePhoto = async () => {
     setAddOpen(false);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    const perm = await withoutLock(() => ImagePicker.requestCameraPermissionsAsync());
     if (!perm.granted) {
       return toast(ko.write.cameraPermissionDenied, { label: ko.common.openSettings, onPress: () => void Linking.openSettings() });
     }
-    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+    const res = await withoutLock(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false }));
     if (!res.canceled) await addPicked(res.assets);
   };
 
