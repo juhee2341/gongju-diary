@@ -78,7 +78,9 @@ describe('1단계 [A1][A4]', () => {
     expect(own.error).toBeNull();
     const other = await a.storage.from('avatars').upload(`${bId}.jpg`, JPG, { contentType: 'image/jpeg', upsert: true });
     expect(other.error?.message).toMatch(/row-level security/);
-    expect((await b.storage.from('avatars').download(`${aId}.jpg`)).error).toBeNull();
+    // 같은 일기장 멤버도, 참여 요청 상대도 아니면 못 본다
+    expect((await a.storage.from('avatars').download(`${aId}.jpg`)).error).toBeNull();
+    expect((await b.storage.from('avatars').download(`${aId}.jpg`)).error).not.toBeNull();
   });
 });
 

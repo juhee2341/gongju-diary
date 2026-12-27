@@ -1134,6 +1134,29 @@ describe('[D2][E2][G4] 신고·차단 — 10단계 (T11, T12, T26, T30)', () => 
     expect(rows.map((r) => r.v.actor_count)).toEqual([1]);
   });
 
+  it('프로필 사진은 본인·같은 일기장 멤버·대기 중인 참여 요청 상대만 볼 수 있다', async () => {
+    const Z = u(10);
+    await db.exec(`insert into auth.users values ('${Z}')`);
+    await as(Z, completeProfile('사진공주', 'Asia/Seoul'));
+    await db.exec(`insert into storage.objects (bucket_id, name) select 'avatars', x || '.jpg' from unnest(array['${O}','${M}','${Z}']) x`);
+    const sees = async (me: string) =>
+      (await as<{ name: string }>(me, `select name from storage.objects where bucket_id='avatars'`)).map((r) => r.name.slice(0, -4)).sort();
+
+    expect(await sees(Z)).toEqual([Z]); // 코드를 알기 전에는 남의 사진도, 목록도 못 본다
+    expect(await sees(K)).toEqual([O, M]);
+    const req = await one<string>(Z, `select request_join('${code}') as v`);
+    expect(await sees(Z)).toEqual([O, Z]); // 주인만. 다른 멤버는 아직
+    expect(await sees(O)).toEqual([O, M, Z]);
+    expect(await sees(K)).toEqual([O, M]);
+    await as(Z, `select cancel_request('${req}')`);
+    expect([await sees(Z), await sees(O)]).toEqual([[Z], [O, M]]);
+
+    // 차단해도 멤버 목록(E2)의 사진은 그대로라 차단 사실이 드러나지 않는다
+    await db.exec(`insert into blocks (blocker_id, blocked_id) values ('${O}', '${M}')`);
+    expect(await sees(M)).toEqual([O, M]);
+    await db.exec(`delete from blocks where blocker_id='${O}'; delete from storage.objects where bucket_id='avatars'`);
+  });
+
   it('[G2] 앱 잠금을 켠 기기의 토큰은 masked로 나간다', async () => {
     await as(K, `select register_push_token('tok-lock', 'ios', true)`);
     await as(K, `select register_push_token('tok-open', 'android')`);

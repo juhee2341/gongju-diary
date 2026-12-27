@@ -185,6 +185,30 @@ grant execute on function public.is_active_user(uuid), public.is_member(uuid, uu
   public.user_today(uuid), public.has_banned_word(text), public.entry_photo_readable(text), public.entry_photo_writable(text)
   to authenticated;
 
+-- 프로필 사진: 익명 가입이 자유로워 '로그인 사용자 읽기'는 전체 공개와 같다. 본인, 같은 일기장 멤버,
+-- 대기 중인 참여 요청의 상대(주인 ↔ 요청자)만 읽는다. 못 읽으면 앱은 기본 아바타를 보여준다.
+-- 차단 관계는 보지 않는다: 멤버 목록(E2)에서 사진만 사라지면 차단당한 것을 알 수 있다
+create or replace function private.avatar_readable(object_name text)
+returns boolean language plpgsql stable security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  target uuid;
+begin
+  if uid is null or object_name !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$' then return false; end if;
+  target := left(object_name, 36)::uuid;
+  return target = uid
+    or exists (select 1 from public.diary_members a join public.diary_members b on b.diary_id = a.diary_id
+                where a.user_id = uid and b.user_id = target)
+    or exists (select 1 from public.join_requests r join public.diaries d on d.id = r.diary_id
+                where r.status = 'pending'
+                  and ((r.user_id = uid and d.owner_id = target) or (r.user_id = target and d.owner_id = uid)));
+end $$;
+revoke execute on function private.avatar_readable(text) from public;
+grant execute on function private.avatar_readable(text) to authenticated;
+drop policy avatars_read on storage.objects;
+create policy avatars_read on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and private.avatar_readable(name));
+
 -- 정지된 계정의 쓰기(T26): 남아 있던 본인 행 수정 정책에도 적용
 drop policy user_settings_self on public.user_settings;
 create policy user_settings_read on public.user_settings for select to authenticated using (user_id = auth.uid());

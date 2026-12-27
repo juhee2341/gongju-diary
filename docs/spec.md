@@ -434,7 +434,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 
 | 버킷 | 경로 | 접근 |
 | --- | --- | --- |
-| avatars | {user\_id}.jpg (AVATAR\_SIZE) | 로그인 사용자 읽기, 본인만 쓰기 |
+| avatars | {user\_id}.jpg (AVATAR\_SIZE) | 본인, 같은 일기장 멤버, 대기 중인 참여 요청 상대(주인 ↔ 요청자)만 읽기. 본인만 쓰기 |
 | entry-photos | {diary\_id}/{entry\_id}/{1\~3}.jpg, {1\~3}\_thumb.jpg | 열람 규칙을 통과한 사람만 읽기, 작성자만 쓰기 |
 
 ### 서버 함수
