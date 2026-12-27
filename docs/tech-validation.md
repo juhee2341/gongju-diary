@@ -22,7 +22,7 @@ Supabase dev 프로젝트(`gongju-diary-dev`, 서울)는 만들었고, 실기기
    - Edge Function: `pnpm exec supabase secrets set PUSH_SECRET=<값>`
    - SQL Editor: `select vault.create_secret('<값>', 'push_secret');`
 4. SQL Editor: `select vault.create_secret('https://<ref>.supabase.co/functions/v1/send_push', 'push_function_url');`
-5. `pnpm exec supabase functions deploy send_push --no-verify-jwt --use-api` (함수가 `x-push-secret` 헤더를 직접 확인한다)
+5. `pnpm exec supabase functions deploy --use-api` (모든 함수. JWT 확인 설정은 `supabase/config.jsonc`의 functions에 있다). 9단계부터 내보내기·나가기·삭제는 이 배포가 되어 있어야 동작한다
 6. `pnpm test:live`
 7. 앱: `eas init`으로 app.json `extra.eas.projectId`를 채우고, iOS는 APNs 키·안드로이드는 FCM 키를 EAS에 등록한 뒤 실기기에서 수신 확인
 

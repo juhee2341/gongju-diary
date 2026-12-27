@@ -14,6 +14,7 @@ import { deviceTimezone } from '@/lib/date';
 import { deviceStore } from '@/lib/device';
 import { AppError, rpc, supabase, toErrorCode } from '@/lib/supabase';
 import { compareVersions } from '@/lib/version';
+import { isAccountGone, resetDevice } from './resetDevice';
 
 export type BootResult =
   | { kind: 'forceUpdate' }
@@ -62,6 +63,11 @@ export async function bootstrap(): Promise<BootResult> {
     const rows = await rpc<TouchRow[]>('touch_session', { p_timezone: deviceTimezone() });
     touch = rows[0];
   } catch (e) {
+    // [G4] 삭제된 계정의 토큰이 남아 있으면 기기를 비우고 새 계정으로 다시 시작한다
+    if (await isAccountGone().catch(() => false)) {
+      await resetDevice();
+      return bootstrap();
+    }
     return { kind: 'error', reason: e instanceof AppError ? e.code : 'network' };
   }
 

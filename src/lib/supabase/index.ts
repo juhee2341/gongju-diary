@@ -4,7 +4,7 @@
  */
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import { REQUEST_TIMEOUT_MS } from '@/constants/policy';
 import { errorCopy, type ErrorCode } from '@/copy/ko';
@@ -76,4 +76,19 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
     if (e instanceof AppError) throw e;
     throw new AppError(toErrorCode(e));
   }
+}
+
+/**
+ * Edge Function 호출(탈퇴·삭제). 실패 응답 { code }를 앱 오류 코드로 바꾼다.
+ * 시간 초과가 나도 서버는 끝까지 처리하므로, 부른 쪽은 실패해도 데이터를 다시 불러온다.
+ */
+export async function invokeFunction(name: string, body: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.functions.invoke(name, { body });
+  if (!error) return;
+  if (error instanceof FunctionsHttpError) {
+    const res = (await (error.context as Response).json().catch(() => null)) as { code?: string } | null;
+    throw new AppError(toErrorCode({ message: res?.code ?? '' }));
+  }
+  // FunctionsFetchError는 원래 오류(TimeoutError 등)를 context에 담는다
+  throw new AppError(toErrorCode(error.context ?? error));
 }

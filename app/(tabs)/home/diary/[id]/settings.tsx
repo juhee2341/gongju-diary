@@ -1,7 +1,6 @@
 /**
  * [E1] 일기장 설정
- * TODO(5단계) "멤버 {N}/10" → E2, 대기 요청 알림 점
- * TODO(9단계) 일기장 나가기 → E3, 주인 맡기 요청(owner_claims)
+ * 주인 맡기 요청(owner_claims)은 features/leave/OwnerClaim, 나가기는 E3(leave.tsx)
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -33,6 +32,7 @@ import { CoverPicker, CoverPreview, DiaryNameInput, LateWindowPicker } from '@/f
 import { copyInviteCode, shareInvite } from '@/features/diary/invite';
 import { InviteCode, InviteSheet } from '@/features/diary/InviteSheet';
 import { leaveMissingDiary, useMissingDiary } from '@/features/diary/useMissingDiary';
+import { OwnerClaim } from '@/features/leave/OwnerClaim';
 import { useMyUserId } from '@/hooks/useMyUserId';
 import { useOnline } from '@/hooks/useOnline';
 import { confirm } from '@/lib/confirm';
@@ -157,6 +157,7 @@ export default function DiarySettings() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+      <OwnerClaim diary={diary} place="top" />
       <CoverPreview
         name={diary.name}
         cover={diary.cover_color}
@@ -223,7 +224,9 @@ export default function DiarySettings() {
         />
       </View>
 
-      <SheetRow label={ko.diarySettings.leave} danger onPress={() => toast(ko.diarySettings.leaveComingSoon)} />
+      <OwnerClaim diary={diary} place="bottom" />
+
+      <SheetRow label={ko.diarySettings.leave} danger onPress={() => router.push({ pathname: '/home/diary/[id]/leave', params: { id } })} />
 
       <BottomSheet visible={editOpen} onClose={() => setEditOpen(false)} title={ko.diarySettings.editTitle}>
         <CoverPreview name={editTrimmed} cover={editCover} />

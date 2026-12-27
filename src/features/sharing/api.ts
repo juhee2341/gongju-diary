@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CoverColorKey } from '@/constants/policy';
 import { queryKeys } from '@/lib/query';
-import { rpc } from '@/lib/supabase';
+import { invokeFunction, rpc } from '@/lib/supabase';
 
 export type FindStatus =
   | 'ok'
@@ -58,9 +58,9 @@ export const findDiaryByCode = (code: string) => rpc<DiaryPreview>('find_diary_b
 export const requestJoin = (code: string) => rpc<string>('request_join', { p_code: code });
 export const cancelRequest = (id: string) => rpc('cancel_request', { p_request: id });
 export const decideRequest = (id: string, approve: boolean) => rpc('decide_request', { p_request: id, p_approve: approve });
-/** 돌려받는 사진 경로는 9단계(#8) Edge Function에서 서비스 권한으로 지운다 */
+/** [E2] 내보내기(Edge Function: DB 삭제 뒤 사진까지) */
 export const removeMember = (diaryId: string, userId: string) =>
-  rpc<string[]>('remove_member', { p_diary: diaryId, p_user: userId });
+  invokeFunction('remove_member', { p_diary: diaryId, p_user: userId });
 
 /** [B4, B1 대기 띠] */
 export function useMyJoinRequests() {

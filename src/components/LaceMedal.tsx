@@ -30,7 +30,8 @@ export function LaceMedal({ size, fill, children }: { size: number; fill?: strin
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Path d={scallop(size, stroke)} fill={fill ?? colors.surface} stroke={colors.outline} strokeWidth={stroke} strokeLinejoin="round" />
       </Svg>
-      {children}
+      {/* View로 감싸야 웹에서도 절대 위치 배경 위에 그려진다 */}
+      <View>{children}</View>
     </View>
   );
 }

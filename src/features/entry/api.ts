@@ -79,6 +79,13 @@ export function useMyEntryDates(diaryId: string, userId: string | null) {
   });
 }
 
+/** 원본 사진 서명 URL(E3 사진 저장) */
+export async function photoUrls(paths: string[]): Promise<Array<string | null>> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths, PHOTO_URL_SECONDS);
+  if (error) throw new AppError(toErrorCode(error));
+  return data.map((d) => d.signedUrl ?? null);
+}
+
 /** 비공개 버킷이라 서명 URL로 표시. 목록엔 썸네일, 원본은 D2에서만 */
 export function usePhotoUrls(paths: string[], thumb: boolean) {
   const targets = thumb ? paths.map(thumbPath) : paths;
@@ -86,11 +93,7 @@ export function usePhotoUrls(paths: string[], thumb: boolean) {
     queryKey: ['photo-urls', ...targets],
     enabled: targets.length > 0,
     staleTime: (PHOTO_URL_SECONDS / 2) * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(targets, PHOTO_URL_SECONDS);
-      if (error) throw new AppError(toErrorCode(error));
-      return data.map((d) => d.signedUrl ?? null);
-    },
+    queryFn: () => photoUrls(targets),
   });
 }
 
