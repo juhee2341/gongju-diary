@@ -91,6 +91,12 @@ export const NOTI_RETENTION_DAYS = 30;
 /** [F1] 알림 페이지 크기 */
 export const NOTI_PAGE = 30;
 
+/** [F1] 댓글 알림의 댓글 앞부분 글자 수 — Edge Function과 같이 쓰려고 constants/push.ts에 둔다 */
+export { NOTI_EXCERPT_CHARS } from '@/constants/push';
+
+/** [G3] 리마인드 시간 선택 간격(분) */
+export const REMINDER_STEP_MINUTES = 30;
+
 /** [G3] 저녁 리마인드 기본 시각 */
 export const REMINDER_DEFAULT = '21:00';
 

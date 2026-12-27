@@ -6,6 +6,9 @@ import type { Emotion } from '@/constants/emotions';
 import type { Reaction } from '@/constants/reactions';
 import { MIN_AGE } from '@/constants/policy';
 import type { AvatarArt } from '@/theme/avatars';
+import { pushCopy } from '@/copy/push';
+
+export { notificationText, type NotificationType, type NotificationVars } from '@/copy/push';
 
 /** "{N}자까지" 같은 자리표시자 치환 */
 export function fill(template: string, vars: Record<string, string | number>): string {
@@ -412,10 +415,41 @@ export const ko = {
     deleteCommentTitle: '댓글을 지울까요?',
   },
   notifications: {
-    placeholder: '아직 알림이 없어요',
+    title: '알림',
+    markAllRead: '모두 읽음',
+    empty: '아직 새 소식이 없어요',
+    groups: { today: '오늘', yesterday: '어제', week: '이번 주', earlier: '이전' },
+    approve: '승인',
+    reject: '거절',
+    unreadLabel: '안 읽음',
+    goneEntry: '사라진 글이에요',
+    goneDiary: '사라진 일기장이에요',
+    badgeMax: '{N}+',
+    push: pushCopy,
+  },
+  /** [공통] 알림 권한 요청 바텀시트 — screens.md '알림 권한 요청' */
+  notiPermission: {
+    title: '친구가 일기를 쓰거나 댓글을 남기면 알려드릴까요?',
+    yes: '좋아요',
+    later: '나중에',
+  },
+  /** [G3] 알림 설정 */
+  notiSettings: {
+    title: '알림',
+    systemOff: '휴대폰 설정에서 알림이 꺼져 있어요',
+    openSettings: '설정 열기',
+    entry: '새 일기',
+    comment: '댓글',
+    reaction: '리액션',
+    membership: '참여·멤버 소식',
+    reminder: '저녁 리마인드',
+    reminderTime: '시간',
+    reminderTimeTitle: '리마인드 시간',
+    perDiaryNote: '일기장마다 알림을 끄려면 일기장 설정에서 바꿀 수 있어요',
   },
   settings: {
     placeholder: '설정은 다음 단계에서 만들어요',
+    notifications: '알림 설정',
     editProfile: '프로필 수정',
     themeMode: '화면 모드',
     themeModes: { system: '시스템', light: '라이트', dark: '다크' },

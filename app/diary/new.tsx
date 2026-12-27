@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
+import { useNotificationUi } from '@/features/notification/NotificationProvider';
 import {
   COVER_COLOR_DEFAULT,
   DIARY_NAME_LEN,
@@ -32,6 +33,7 @@ import { fontSize, spacing } from '@/theme/tokens';
 export default function NewDiary() {
   const { colors } = useTheme();
   const toast = useToast();
+  const { maybeAskPermission } = useNotificationUi();
   const online = useOnline();
   const banned = useBannedWords();
   const create = useCreateDiary();
@@ -50,6 +52,8 @@ export default function NewDiary() {
   const goToDiary = (id: string) => {
     router.dismiss();
     router.push({ pathname: '/home/diary/[id]', params: { id } });
+    // [공통] 알림 권한 요청 ①: 함께 쓰기 일기장을 처음 만든 직후(초대 시트를 닫은 뒤)
+    if (isShared) maybeAskPermission();
   };
 
   const submit = async () => {

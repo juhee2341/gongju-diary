@@ -2,10 +2,12 @@
 import { Tabs } from 'expo-router';
 import { TabBar } from '@/components/TabBar';
 import { ko } from '@/copy/ko';
+import { useNotificationBridge } from '@/features/notification/useNotificationBridge';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  useNotificationBridge();
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}

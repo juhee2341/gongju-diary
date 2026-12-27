@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetRow } from '@/components/SheetRow';
 import { useToast } from '@/components/Toast';
+import { useNotificationUi } from '@/features/notification/NotificationProvider';
 import { EMOTIONS, type Emotion } from '@/constants/emotions';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -65,6 +66,7 @@ export default function WriteEntry() {
 
   const { colors } = useTheme();
   const toast = useToast();
+  const { maybeAskPermission } = useNotificationUi();
   const online = useOnline();
   const today = useToday();
   const userId = useMyUserId();
@@ -222,6 +224,8 @@ export default function WriteEntry() {
     if (isEdit) return router.back();
     router.dismiss();
     router.push({ pathname: '/home/diary/[id]/day/[date]', params: { id: diaryId, date, justSaved: '1' } });
+    // [공통] 알림 권한 요청 ③: 함께 쓰기 일기장에 일기를 저장한 직후(물어본 기록으로 한 번만)
+    if (diary?.is_shared) maybeAskPermission();
   };
 
   const handleSaveError = async (e: unknown) => {

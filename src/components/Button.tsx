@@ -3,7 +3,7 @@
  * primary: 높이 52, 2 outline 테두리, 아래 4 deco 그림자, 안쪽 6에 1.5 점선(onPrimary)
  * line: surface, 2 text 테두리, 아래 4 line 그림자 / soft: primarySoft, 1.5 deco 테두리, primaryText
  * danger: danger, 2 outline 테두리 / 비활성: locked, 2 line 테두리, textSub / text: 글자만
- * size small: 높이 44, 글자 15
+ * size small: 높이 44, 글자 15, 좌우 여백 16(primary는 안쪽 점선도 같음)
  */
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { hardShadow } from '@/components/Card';
@@ -61,7 +61,7 @@ export function Button({
         danger: { bg: colors.danger, fg: colors.onPrimary, border: colors.outline, width: stroke.bold, shadow: undefined },
         text: { bg: 'transparent', fg: colors.textSub, border: 'transparent', width: 0, shadow: undefined },
       }[variant];
-  const stitch = !off && variant === 'primary' && !small;
+  const stitch = !off && variant === 'primary';
 
   return (
     <Pressable
@@ -78,7 +78,7 @@ export function Button({
           backgroundColor: look.bg,
           borderColor: look.border,
           borderWidth: look.width,
-          paddingHorizontal: variant === 'text' ? spacing.md : spacing.xl - 4,
+          paddingHorizontal: variant === 'text' ? spacing.md : small ? spacing.lg : spacing.xl - 4,
         },
         look.shadow && !pressed ? hardShadow(look.shadow, shadowOffset.button) : null,
         pressed && look.shadow ? { transform: [{ translateY: shadowOffset.button / 2 }] } : null,

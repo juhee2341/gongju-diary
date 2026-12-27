@@ -558,3 +558,211 @@ describe('[D2] 댓글·리액션 — 7단계', () => {
     expect((await as(S, `delete from comments where id='${mine!.id}' returning id`)).length).toBe(1);
   });
 });
+
+describe('[F1][G3] 알림·푸시·리마인드 — 8단계 (T24)', () => {
+  const P = '99999999-9999-4999-8999-000000000001'; // 주인(서울)
+  const Q = '99999999-9999-4999-8999-000000000002'; // 멤버(서울)
+  const R = '99999999-9999-4999-8999-000000000003'; // 참여 요청
+  const eid = (n: number) => `'00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}'::uuid`;
+  let diary = '';
+  let code = '';
+  type Noti = { type: string; actor_count: number; snapshot: Record<string, unknown>; read_at: string | null };
+  const notis = (uid: string) =>
+    as<Noti>(uid, `select type, actor_count, snapshot, read_at from notifications order by created_at desc, type`);
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users values ('${P}'), ('${Q}'), ('${R}')`);
+    for (const [u, n] of [[P, '공주P'], [Q, '공주Q'], [R, '공주R']] as const) await as(u, completeProfile(n, 'Asia/Seoul'));
+    const [d] = await as<{ id: string }>(P, `select create_diary('알림 일기장', 'cover_4', true, 3::smallint) as id`);
+    diary = d!.id;
+    const [c] = await as<{ invite_code: string }>(P, `select invite_code from diaries where id='${diary}'`);
+    code = c!.invite_code;
+  });
+
+  it('참여 요청 → 주인에게 join_requested, 승인 → 요청자 join_approved', async () => {
+    await as(Q, `select request_join('${code}')`);
+    const [n] = await notis(P);
+    expect(n).toMatchObject({ type: 'join_requested', snapshot: { nickname: '공주Q', diary_name: '알림 일기장' } });
+    const [req] = await as<{ request_id: string; request_status: string }>(P, `select request_id, request_status from my_notifications() limit 1`);
+    expect(req!.request_status).toBe('pending');
+    await as(P, `select decide_request('${req!.request_id}', true)`);
+    expect((await notis(Q)).map((x) => x.type)).toEqual(['join_approved']);
+    const [after] = await as<{ request_status: string }>(P, `select request_status from my_notifications() limit 1`);
+    expect(after!.request_status).toBe('approved');
+  });
+
+  it('다른 사람이 승인되면 기존 멤버에게 member_joined(주인 제외), 거절은 join_rejected', async () => {
+    await as(R, `select request_join('${code}')`);
+    const [req] = await as<{ id: string }>(P, `select id from diary_join_requests('${diary}')`);
+    await as(P, `select decide_request('${req!.id}', false)`);
+    expect((await notis(R)).map((x) => x.type)).toEqual(['join_rejected']);
+    await db.exec(`update join_requests set decided_at = now() - interval '2 days' where user_id='${R}'`);
+    await as(R, `select request_join('${code}')`);
+    const [req2] = await as<{ id: string }>(P, `select id from diary_join_requests('${diary}')`);
+    await as(P, `select decide_request('${req2!.id}', true)`);
+    expect((await notis(Q)).map((x) => x.type)).toContain('member_joined');
+    expect((await notis(P)).map((x) => x.type)).not.toContain('member_joined');
+  });
+
+  it('일기를 쓰면 다른 멤버에게 entry_created(수정은 알리지 않음)', async () => {
+    const save = `select save_entry(${eid(1)}, '${diary}'::uuid, public.user_today('${P}'), 'happy', '알림 테스트 일기', '{}'::text[], public.user_today('${P}'))`;
+    await as(P, save);
+    await as(P, save.replace('알림 테스트 일기', '고친 알림 테스트 일기'));
+    for (const u of [Q, R]) {
+      expect((await notis(u)).filter((x) => x.type === 'entry_created')).toHaveLength(1);
+    }
+    expect((await notis(P)).filter((x) => x.type === 'entry_created')).toHaveLength(0);
+  });
+
+  it('댓글: 일기 작성자 + 댓글 단 멤버(본인 제외)', async () => {
+    // Q, R은 오늘 일기를 써야 P의 일기를 볼 수 있다
+    for (const [u, n] of [[Q, 2], [R, 3]] as const) {
+      await as(u, `select save_entry(${eid(n)}, '${diary}'::uuid, public.user_today('${u}'), 'calm', '나도 오늘 썼어요', '{}'::text[], public.user_today('${u}'))`);
+    }
+    await as(Q, `select add_comment(${eid(1)}, '첫 댓글이에요')`);
+    await as(R, `select add_comment(${eid(1)}, '두 번째 댓글')`);
+    const pc = (await notis(P)).filter((x) => x.type === 'comment_created');
+    expect(pc.map((x) => x.snapshot.excerpt)).toEqual(['두 번째 댓글', '첫 댓글이에요']);
+    expect((await notis(Q)).filter((x) => x.type === 'comment_created')).toHaveLength(1);
+    expect((await notis(R)).filter((x) => x.type === 'comment_created')).toHaveLength(0);
+  });
+
+  it('리액션: 안 읽은 알림은 하나로 묶고, 교체·내 반응은 알리지 않음', async () => {
+    await as(Q, `select set_reaction(${eid(1)}, 'heart')`);
+    await as(Q, `select set_reaction(${eid(1)}, 'crown')`); // 교체
+    await as(P, `select set_reaction(${eid(1)}, 'hug')`); // 내 일기에 내 반응
+    await as(R, `select set_reaction(${eid(1)}, 'wow')`);
+    await as(Q, `select set_reaction(${eid(1)}, null)`);
+    await as(Q, `select set_reaction(${eid(1)}, 'heart')`); // 취소 후 다시 — 같은 사람은 한 번만 센다
+    const rx = (await notis(P)).filter((x) => x.type === 'reaction_created');
+    expect(rx).toHaveLength(1);
+    expect(rx[0]).toMatchObject({ actor_count: 2, snapshot: { nickname: '공주Q' } });
+    await as(P, `update notifications set read_at = now() where type = 'reaction_created'`);
+    await as(R, `select set_reaction(${eid(1)}, 'laugh')`); // 교체 — 새 알림 없음
+    await as(R, `select set_reaction(${eid(1)}, null)`);
+    await as(R, `select set_reaction(${eid(1)}, 'laugh')`);
+    expect((await notis(P)).filter((x) => x.type === 'reaction_created')).toHaveLength(2);
+  });
+
+  it('알림은 본인만 읽고 read_at만 바꾼다, 모두 읽음', async () => {
+    expect(await as(Q, `select count(*)::int as n from notifications where user_id='${P}'`)).toEqual([{ n: 0 }]);
+    await expect(as(P, `update notifications set type='x'`)).rejects.toThrow(/permission denied/);
+    await expect(as(P, `insert into notifications (user_id, type) values ('${P}', 'entry_created')`)).rejects.toThrow(/permission denied/);
+    await as(P, `select mark_all_read()`);
+    expect(await as(P, `select count(*)::int as n from notifications where read_at is null`)).toEqual([{ n: 0 }]);
+  });
+
+  it('push_job: 토큰·종류별 스위치·일기장 알림 끄기·푸시 없는 종류', async () => {
+    const latest = (uid: string, type: string) =>
+      `(select id from notifications where user_id='${uid}' and type='${type}' order by created_at desc limit 1)`;
+    const job = async (uid: string, type: string) => {
+      const {
+        rows: [r],
+      } = await db.query<{ j: Record<string, unknown> | null }>(`select push_job(${latest(uid, type)}) as j`);
+      return r!.j;
+    };
+    expect(await job(Q, 'entry_created')).toBeNull(); // 토큰 없음
+    await as(Q, `select register_push_token('ExponentPushToken[q]', 'ios')`);
+    const j = await job(Q, 'entry_created');
+    expect(j).toMatchObject({
+      tokens: ['ExponentPushToken[q]'],
+      type: 'entry_created',
+      data: { type: 'entry_created', diary_id: diary, entry_id: '00000000-0000-4000-8000-000000000803' }, // 가장 최근: R의 일기
+    });
+    expect(typeof j!.badge).toBe('number');
+    expect(await job(Q, 'member_joined')).toBeNull();
+    await as(Q, `update user_settings set push_entry = false`);
+    expect(await job(Q, 'entry_created')).toBeNull();
+    expect(await job(Q, 'comment_created')).not.toBeNull();
+    await as(Q, `update diary_members set muted = true where diary_id='${diary}' and user_id='${Q}'`);
+    expect(await job(Q, 'comment_created')).toBeNull();
+    await as(Q, `update diary_members set muted = false where diary_id='${diary}' and user_id='${Q}'`);
+    await as(Q, `update user_settings set push_entry = true`);
+    await expect(as(Q, `update user_settings set reminder_sent_on = null`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('토큰은 같은 기기에서 계정이 바뀌면 새 계정으로 옮긴다', async () => {
+    await as(R, `select register_push_token('ExponentPushToken[q]', 'ios')`);
+    expect(await as(Q, `select count(*)::int as n from push_tokens`)).toEqual([{ n: 0 }]);
+    await as(Q, `select register_push_token('ExponentPushToken[q]', 'ios')`);
+    await as(R, `select register_push_token('ExponentPushToken[r]', 'android')`);
+  });
+
+  it('T24 리마인드: 시각 30분 창, 오늘 안 쓴 함께 쓰기 일기장이 있을 때 하루 1회', async () => {
+    const at = (hhmm: string) => `((public.user_today('${Q}') + time '${hhmm}') at time zone 'Asia/Seoul')`;
+    const jobs = async (hhmm: string) => {
+      const {
+        rows: [r],
+      } = await db.query<{ j: Array<{ tokens: string[]; snapshot: { count: number } }> }>(
+        `select reminder_jobs(${at(hhmm)}) as j`,
+      );
+      return r!.j;
+    };
+    await db.exec(`update user_settings set reminder_sent_on = null`);
+    // Q·R은 오늘 썼으므로 대상 아님
+    expect(await jobs('21:00')).toEqual([]);
+    await db.exec(`delete from entries where id = ${eid(2)}`); // Q의 오늘 일기 삭제 → 안 쓴 상태
+    expect(await jobs('20:59')).toEqual([]);
+    const sent = await jobs('21:10');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ tokens: ['ExponentPushToken[q]'], snapshot: { count: 2 } }); // P·R이 씀
+    expect(await jobs('21:20')).toEqual([]); // 오늘 이미 보냄
+    await db.exec(`update user_settings set reminder_sent_on = null where user_id='${Q}'`);
+    expect(await jobs('21:30')).toEqual([]); // 창 밖
+    await as(Q, `update diary_members set muted = true where diary_id='${diary}' and user_id='${Q}'`);
+    expect(await jobs('21:05')).toEqual([]); // 뮤트한 일기장은 제외
+    await as(Q, `update diary_members set muted = false where diary_id='${diary}' and user_id='${Q}'`);
+    await as(Q, `update user_settings set reminder_on = false`);
+    expect(await jobs('21:05')).toEqual([]);
+    await as(Q, `update user_settings set reminder_on = true, reminder_time = '23:30'`);
+    expect(await jobs('23:45')).toHaveLength(1); // 자정 직전 창
+    await expect(as(Q, `update user_settings set reminder_time = '21:15'`)).rejects.toThrow(/reminder_time_half_hour/);
+  });
+
+  it('내보내기 → member_removed, 대상이 사라진 알림은 gone', async () => {
+    await as(P, `select remove_member('${diary}', '${R}')`);
+    const rows = await as<{ type: string; gone: boolean }>(R, `select type, gone from my_notifications()`);
+    expect(rows[0]).toEqual({ type: 'member_removed', gone: false });
+    expect(rows.filter((r) => r.type === 'entry_created').every((r) => r.gone)).toBe(true);
+    await as(P, `delete from entries where id = ${eid(1)}`);
+    const q = await as<{ type: string; gone: boolean }>(Q, `select type, gone from my_notifications() where type = 'entry_created'`);
+    expect(q.every((r) => r.gone)).toBe(true);
+  });
+
+  it('post_push: pg_net으로 send_push를 부르고, 발송이 실패해도 일기 저장은 되돌리지 않는다', async () => {
+    const setHttpPost = (body: string) =>
+      db.exec(`create or replace function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int)
+        returns bigint language plpgsql as $f$ begin ${body} end $f$`);
+    await db.exec(`
+      create schema net; create schema vault;
+      create table vault.decrypted_secrets (name text, decrypted_secret text);
+      insert into vault.decrypted_secrets values ('push_function_url', 'https://example.test/send_push'), ('push_secret', 's3cret');
+      create table net.calls (url text, body jsonb, headers jsonb);`);
+    try {
+      const save = `select save_entry(${eid(4)}, '${diary}'::uuid, public.user_today('${Q}'), 'calm', '푸시 확인 일기', '{}'::text[], public.user_today('${Q}'))`;
+      await as(P, `select register_push_token('ExponentPushToken[p]', 'ios')`);
+      await setHttpPost(`insert into net.calls values (url, body, headers); return 1;`);
+      await as(Q, save);
+      const { rows } = await db.query<{ url: string; body: { jobs: unknown[] }; headers: Record<string, string> }>(`select * from net.calls`);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        url: 'https://example.test/send_push',
+        headers: { 'x-push-secret': 's3cret' },
+        body: { jobs: [{ type: 'entry_created', tokens: ['ExponentPushToken[p]'] }] },
+      });
+
+      await db.exec(`delete from entries where id = ${eid(4)}`);
+      await setHttpPost(`raise exception 'net down';`);
+      await as(Q, save);
+      expect(await as(Q, `select count(*)::int as n from entries where id = ${eid(4)}`)).toEqual([{ n: 1 }]);
+    } finally {
+      await db.exec(`drop schema net cascade; drop schema vault cascade;`);
+    }
+  });
+
+  it('30일 지난 알림 정리', async () => {
+    await db.exec(`update notifications set created_at = now() - interval '31 days' where user_id='${R}'`);
+    await db.exec(`select purge_daily()`);
+    expect(await as(R, `select count(*)::int as n from notifications`)).toEqual([{ n: 0 }]);
+  });
+});

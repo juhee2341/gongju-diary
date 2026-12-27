@@ -11,8 +11,22 @@ Supabase dev 프로젝트(`gongju-diary-dev`, 서울)는 만들었고, 실기기
 | 3 | Storage 읽기 정책에서 경로의 entry_id로 can_view_entry 호출 | **완료** | 2026-11-25 dev 프로젝트에서 확인. `entry_photo_readable(name)`이 `split_part(name, '/', 2)::uuid`로 entry_id를 꺼내 `can_view_entry`를 호출. 친구 일기 사진의 서명 URL은 내가 그날 쓰기 전에는 거부, 쓰고 나면 발급(`supabase/tests/live` 6단계) | 없음 — spec 변경 불필요 |
 | 4 | 재인코딩한 JPEG에 위치 정보가 남지 않는지 | 대기 | `src/lib/image`가 `expo-image-manipulator`로 JPEG 재인코딩하고, picker에 `exif: false` | 위치 정보가 있는 사진을 실기기에서 골라 처리 → 결과 파일을 PC로 옮겨 `exiftool`로 GPS 태그 확인(iOS·안드로이드 각각) |
 | 5 | Hermes에서 Intl.Segmenter | 대기(대비 완료) | `src/lib/text`가 `Intl.Segmenter`가 있으면 쓰고, 없으면 자체 분리기로 대체. 대체 분리기는 ZWJ 이모지·피부색·국기·키캡·결합 문자 테스트 통과 | 개발 빌드에서 `hasIntlSegmenter` 값을 출력. false면 대체 분리기를 유지하고, 한계(드문 결합 문자)는 서버 상한으로 방어 |
-| 6 | pg_cron 30분 → Edge Function → Expo Push | 대기 | 8단계 범위 | dev 프로젝트에서 `pg_cron` + `pg_net`으로 Edge Function 호출 → 실기기 푸시 수신 |
-| 7 | GitHub Actions 핑으로 일시정지 방지 | 진행 중 | `.github/workflows/keepalive.yml`(3일마다 REST 핑). 저장소 Secrets 등록 완료, 2026-11-25 수동 실행 성공 | 7일 넘게 앱 요청 없이 프로젝트가 활성 상태로 남는지 확인(2026-12-02 이후) |
+| 6 | pg_cron 30분 → Edge Function → Expo Push | 대기(구현 완료) | 마이그레이션 `20261227000000_notifications.sql`과 `supabase/functions/send_push` 작성. 알림 생성·발송 대상 판단·리마인드 30분 창은 PGlite 테스트 통과. dev 프로젝트가 일시정지 상태라 실서버에는 아직 적용하지 못함 | 아래 '푸시 켜기' 순서대로 배포 → 실기기 푸시 수신 |
+| 7 | GitHub Actions 핑으로 일시정지 방지 | **실패** | 3일마다 REST 핑이 11-28, 12-01, 12-04에 성공했는데도 12-04~12-07 사이에 프로젝트가 일시정지됨(12-07부터 핑이 `Could not resolve host`로 실패, 12-27 상태 INACTIVE) | 3일 간격 핑만으로는 부족. 프로젝트를 복구한 뒤 핑 간격을 줄여(예: 매일) 다시 확인하고, 결과에 따라 spec의 KEEPALIVE를 수정 |
+
+## 푸시 켜기 (6번, 프로젝트마다 한 번)
+
+1. 프로젝트가 일시정지 상태면 Supabase 대시보드에서 Restore
+2. `pnpm exec supabase db push --remote`
+3. 임의의 긴 문자열로 시크릿을 만들어 두 곳에 같은 값으로 등록한다(저장소에 커밋하지 않는다)
+   - Edge Function: `pnpm exec supabase secrets set PUSH_SECRET=<값>`
+   - SQL Editor: `select vault.create_secret('<값>', 'push_secret');`
+4. SQL Editor: `select vault.create_secret('https://<ref>.supabase.co/functions/v1/send_push', 'push_function_url');`
+5. `pnpm exec supabase functions deploy send_push --no-verify-jwt --use-api` (함수가 `x-push-secret` 헤더를 직접 확인한다)
+6. `pnpm test:live`
+7. 앱: `eas init`으로 app.json `extra.eas.projectId`를 채우고, iOS는 APNs 키·안드로이드는 FCM 키를 EAS에 등록한 뒤 실기기에서 수신 확인
+
+시크릿을 등록하기 전에는 알림 목록만 쌓이고 푸시는 건너뛴다.
 
 ## 기획 반영이 필요할 수 있는 점
 
