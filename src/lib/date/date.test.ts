@@ -107,3 +107,25 @@ describe('sameDateAgo — T29 지난 오늘', () => {
     expect(sameDateAgo('2026-03-31', 'year', 1)).toBe('2025-03-31');
   });
 });
+
+describe('알림 묶음·리마인드 시각 — F1·G3', () => {
+  // 2026-12-24(목) 12:00 서울
+  const now = new Date('2026-12-24T03:00:00Z');
+  const tz = 'Asia/Seoul';
+  it('오늘 / 어제 / 이번 주 / 이전', async () => {
+    const { notificationGroup } = await import('./index');
+    expect(notificationGroup('2026-12-24T00:30:00+09:00', 1, now, tz)).toBe('today');
+    expect(notificationGroup('2026-12-23T23:59:00+09:00', 1, now, tz)).toBe('yesterday');
+    expect(notificationGroup('2026-12-21T10:00:00+09:00', 1, now, tz)).toBe('week'); // 월요일 시작
+    expect(notificationGroup('2026-12-20T10:00:00+09:00', 1, now, tz)).toBe('earlier');
+    expect(notificationGroup('2026-12-20T10:00:00+09:00', 0, now, tz)).toBe('week'); // 일요일 시작
+  });
+  it('시각 표기와 30분 간격 목록', async () => {
+    const { formatClock, clockOptions } = await import('./index');
+    expect(formatClock('21:00:00')).toBe('오후 9:00');
+    expect(formatClock('00:30')).toBe('오전 12:30');
+    const opts = clockOptions(30);
+    expect(opts).toHaveLength(48);
+    expect(opts[42]).toBe('21:00');
+  });
+});

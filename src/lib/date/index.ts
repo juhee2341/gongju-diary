@@ -195,3 +195,38 @@ export function formatTime(iso: string, now: Date = new Date(), tz: string = dev
   if (t.format(FMT) === n.format(FMT)) return t.locale('ko').format('A h:mm');
   return t.format('M월 D일');
 }
+
+/** [F1] 알림 묶음: 오늘 / 어제 / 이번 주(주 시작 요일 기준) / 이전 */
+export type NotificationGroup = 'today' | 'yesterday' | 'week' | 'earlier';
+export function notificationGroup(
+  iso: string,
+  weekStart: 0 | 1,
+  now: Date = new Date(),
+  tz: string = deviceTimezone(),
+): NotificationGroup {
+  const d = dayjs(iso).tz(tz).format(FMT);
+  const t = todayIn(tz, now);
+  if (d === t) return 'today';
+  if (d === addDays(t, -1)) return 'yesterday';
+  if (d >= startOfWeek(t, weekStart)) return 'week';
+  return 'earlier';
+}
+
+/** [G3] 리마인드 시각 'HH:mm(:ss)' → "오후 9:00" */
+export function formatClock(hhmm: string): string {
+  return dayjs.utc(`2000-01-01T${hhmm.slice(0, 5)}`).locale('ko').format('A h:mm');
+}
+
+/** [G3] 하루를 step분 간격으로 나눈 'HH:mm' 목록 */
+export function clockOptions(stepMinutes: number): string[] {
+  const out: string[] = [];
+  for (let m = 0; m < 24 * 60; m += stepMinutes) {
+    out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+/** 두 시각 사이 지난 날 수(소수 버림). 알림 권한 재요청 간격 등 */
+export function daysSince(iso: string, now: Date = new Date()): number {
+  return Math.floor(dayjs(now).diff(dayjs(iso), 'day', true));
+}

@@ -13,6 +13,7 @@ import { Text, TextInput } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useToast } from '@/components/Toast';
+import { useNotificationUi } from '@/features/notification/NotificationProvider';
 import { INVITE_CODE, MIN_TOUCH } from '@/constants/policy';
 import { errorCopy, fill, ko } from '@/copy/ko';
 import { MemberAvatar } from '@/features/diary/MemberAvatar';
@@ -29,6 +30,7 @@ export default function JoinDiary() {
   const params = useLocalSearchParams<{ code?: string }>();
   const { colors } = useTheme();
   const toast = useToast();
+  const { maybeAskPermission } = useNotificationUi();
   const online = useOnline();
   const invalidate = useInvalidateSharing();
   const input = useRef<TextInputInstance>(null);
@@ -85,6 +87,7 @@ export default function JoinDiary() {
       await requestJoin(code);
       await invalidate();
       router.replace('/home/requests');
+      maybeAskPermission(); // [공통] 알림 권한 요청 ②: 참여 요청을 보낸 직후
     } catch (e) {
       const c = e instanceof AppError ? e.code : 'network';
       toast(errorCopy[c]);

@@ -1,5 +1,7 @@
-/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택만 먼저 둔다(테마 토큰 확인용) */
+/** [G1] 설정 — 11단계에서 구현. 화면 모드 선택과 알림 설정(G3) 진입만 먼저 둔다 */
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SheetRow } from '@/components/SheetRow';
 import { Text } from '@/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MIN_TOUCH } from '@/constants/policy';
@@ -12,6 +14,7 @@ const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 
 export default function Settings() {
   const { colors, mode, setMode } = useTheme();
+  const router = useRouter();
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
       <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
@@ -31,6 +34,9 @@ export default function Settings() {
           </Pressable>
         ))}
       </View>
+      <View style={styles.rows}>
+        <SheetRow label={ko.settings.notifications} chevron onPress={() => router.push('/settings/notifications')} />
+      </View>
       <Text style={[styles.note, { color: colors.textSub }]}>{ko.settings.placeholder}</Text>
     </SafeAreaView>
   );
@@ -42,5 +48,6 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.caption, marginBottom: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   chip: { minHeight: MIN_TOUCH, paddingHorizontal: spacing.lg, borderRadius: radius.button, borderWidth: 1.5, justifyContent: 'center' },
+  rows: { marginTop: spacing.xl },
   note: { marginTop: spacing.xxl, fontSize: fontSize.caption },
 });

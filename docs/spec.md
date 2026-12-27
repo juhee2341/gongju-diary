@@ -391,6 +391,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | user\_id | uuid | FK profiles on delete cascade | 받는 사람 |
 | type | text | 알림 종류 표의 타입 |  |
 | diary\_id, entry\_id, comment\_id | uuid | FK on delete set null | 대상이 지워져도 알림은 흐리게 남김 |
+| request\_id | uuid | FK join\_requests on delete set null | F1에서 바로 승인·거절할 참여 요청 |
 | actor\_id | uuid | on delete set null | 행동한 사람 |
 | actor\_count | int | 기본 1 | 리액션 묶음 수 |
 | snapshot | jsonb |  | 닉네임·일기장 이름·날짜 사본(대상 삭제 후 표시용) |
@@ -404,7 +405,8 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | user\_id | uuid | PK |  |
 | push\_entry, push\_comment, push\_reaction, push\_membership | boolean | 기본 true | 알림 종류 표의 끄는 스위치 |
 | reminder\_on | boolean | 기본 true |  |
-| reminder\_time | time | 기본 21:00 |  |
+| reminder\_time | time | 기본 21:00 | 30분 단위만 허용 |
+| reminder\_sent\_on | date | null 허용, 서버만 변경 | 마지막으로 리마인드를 보낸 현지 날짜(하루 1회) |
 | timezone | text | IANA 이름, 앱 실행 시 갱신 | 리마인드 발송 시각 계산 |
 
 ### push\_tokens
@@ -445,7 +447,7 @@ LATE\_WINDOW를 늘릴 때는 이미 자동 공개였던 날짜가 다시 잠기
 | remove\_member(diary, user) | Edge Function | 내보내기, leave\_diary와 같은 삭제 |
 | delete\_diary(diary) | Edge Function | 일기장 전체와 사진 삭제 |
 | delete\_account | Edge Function | 모든 일기장 처리 → 프로필·인증 계정 삭제 |
-| send\_push | Edge Function (DB 트리거 호출) | 알림 생성 후 설정·차단·뮤트 확인 → Expo Push 발송 |
+| send\_push | Edge Function (DB 트리거 호출) | 알림 생성 후 설정·차단·뮤트 확인(DB의 push\_job) → 문구 생성 → Expo Push 발송, 만료된 토큰 삭제 |
 
 ### 스케줄 작업
 

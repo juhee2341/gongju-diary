@@ -265,3 +265,44 @@ describe('6단계 열람 규칙 — T1·T2 실서버(Storage 포함, 기술 검�
     expect(((await a.rpc('entry_status', { p_entry: fe })).data as { status: string }).status).toBe('viewable');
   });
 });
+
+describe('8단계 알림 [F1][G3] — T2 entry_created 실서버', () => {
+  it('친구가 쓰면 알림이 생기고, 읽음·모두 읽음·설정·토큰은 RPC/RLS대로', async () => {
+    const d = (await a.rpc('create_diary', { p_name: '알림 확인', p_cover_color: 'cover_5', p_is_shared: true, p_late_window_days: 3 })).data as string;
+    const code = ((await a.rpc('my_diaries')).data as Array<{ id: string; invite_code: string }>).find((x) => x.id === d)!.invite_code;
+    const f = mk();
+    const fId = (await f.auth.signInAnonymously()).data.user!.id;
+    await f.rpc('complete_profile', profileArgs('알림친구', 'Asia/Seoul'));
+    await f.rpc('request_join', { p_code: code });
+    // 주인에게 join_requested
+    const owner = (await a.rpc('my_notifications')).data as Array<{ type: string; request_id: string; request_status: string }>;
+    const jr = owner.find((n) => n.type === 'join_requested' && n.request_status === 'pending')!;
+    expect(jr).toBeTruthy();
+    expect((await a.rpc('decide_request', { p_request: jr.request_id, p_approve: true })).error).toBeNull();
+    expect(((await f.rpc('my_notifications')).data as Array<{ type: string }>).map((n) => n.type)).toContain('join_approved');
+
+    const tz = (await f.from('user_settings').select('timezone').single()).data!.timezone as string;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
+    await f.rpc('save_entry', { p_id: crypto.randomUUID(), p_diary: d, p_date: today, p_emotion: 'love', p_content: '알림 테스트 일기', p_photo_paths: [], p_device_today: today });
+    const rows = (await a.rpc('my_notifications')).data as Array<{ id: string; type: string; snapshot: { nickname: string }; read_at: string | null }>;
+    const ec = rows.find((n) => n.type === 'entry_created')!;
+    expect(ec.snapshot.nickname).toBe('알림친구');
+
+    // 읽음은 본인 것만, 다른 컬럼은 못 바꿈
+    expect((await a.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', ec.id)).error).toBeNull();
+    expect((await a.from('notifications').update({ type: 'x' }).eq('id', ec.id)).error).not.toBeNull();
+    expect((await f.from('notifications').select('id').eq('id', ec.id)).data).toEqual([]);
+    expect((await a.rpc('mark_all_read')).error).toBeNull();
+    expect((await a.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)).count).toBe(0);
+
+    // G3 설정: 30분 단위만, reminder_sent_on은 못 바꿈
+    expect((await f.from('user_settings').update({ reminder_time: '22:30:00', push_reaction: false }).eq('user_id', fId)).error).toBeNull();
+    expect((await f.from('user_settings').update({ reminder_time: '22:15:00' }).eq('user_id', fId)).error).not.toBeNull();
+    expect((await f.from('user_settings').update({ reminder_sent_on: today }).eq('user_id', fId)).error).not.toBeNull();
+
+    // 토큰 등록(가짜 토큰 — send_push가 Expo에서 DeviceNotRegistered를 받으면 지운다)
+    expect((await f.rpc('register_push_token', { p_token: `ExponentPushToken[live-${fId.slice(0, 8)}]`, p_platform: 'ios' })).error).toBeNull();
+    expect((await f.from('push_tokens').select('token')).data).toHaveLength(1);
+    expect((await f.rpc('unregister_push_token', { p_token: `ExponentPushToken[live-${fId.slice(0, 8)}]` })).error).toBeNull();
+  });
+});

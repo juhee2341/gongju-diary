@@ -8,10 +8,13 @@ const KEYS = {
   onboardingDone: 'gongju.onboardingDone',
   termsConsent: 'gongju.termsConsent',
   themeMode: 'gongju.themeMode',
+  notiAsk: 'gongju.notiAsk',
 } as const;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type TermsConsent = { version: string; agreedAt: string };
+/** [공통] 알림 권한을 물어본 기록 */
+export type NotiAskRecord = { count: number; lastAskedAt: string; answer: 'yes' | 'later' };
 
 async function getJSON<T>(key: string): Promise<T | null> {
   try {
@@ -67,4 +70,8 @@ export const deviceStore = {
   /** [G1] 화면 모드 */
   getThemeMode: async (): Promise<ThemeMode> => (await getJSON<ThemeMode>(KEYS.themeMode)) ?? 'system',
   setThemeMode: (m: ThemeMode) => setJSON(KEYS.themeMode, m),
+
+  /** [공통] 알림 권한 요청 기록 */
+  getNotiAsk: () => getJSON<NotiAskRecord>(KEYS.notiAsk),
+  setNotiAsk: (r: NotiAskRecord) => setJSON(KEYS.notiAsk, r).catch(() => undefined),
 };

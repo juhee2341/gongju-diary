@@ -36,6 +36,14 @@
           "backgroundColor": "#F58FB0",
           "resizeMode": "contain"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/app-icon/notification.png",
+          "color": "#C93668",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "scheme": "gongju",
